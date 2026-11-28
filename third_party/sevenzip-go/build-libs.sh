@@ -11,33 +11,33 @@ case "$cxx" in
 esac
 prebuilt_7z=${LIB7ZIP_7Z_SO:-}
 codec_dir=${LIB7ZIP_CODECS_DIR:-}
+engine_src=${LIB7ZIP_7Z_SRC:-}
 
 for tool in git cmake make "$cxx" python3; do
 	command -v "$tool" >/dev/null || { echo "missing required tool: $tool" >&2; exit 1; }
 done
 
-if [ -z "$prebuilt_7z" ] && [ -z "${LIB7ZIP_CXX:-}" ] && [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ]; then
-	for tool in curl unzip sha256sum; do
+if [ ! -d "$source_dir/.git" ]; then
+	git clone --depth 1 --branch "$tag" https://github.com/NyaMisty/libc7zip.git "$source_dir"
+fi
+
+if [ -z "$prebuilt_7z" ] && [ -z "$engine_src" ] && [ -z "${LIB7ZIP_CXX:-}" ] && [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ]; then
+	for tool in curl tar sha256sum; do
 		command -v "$tool" >/dev/null || { echo "missing required tool: $tool" >&2; exit 1; }
 	done
 	# shellcheck disable=SC1091
 	. "$(dirname "$0")/PREBUILT"
-	cache_dir="$source_dir/prebuilt"
+	cache_dir="$source_dir/engine"
 	mkdir -p "$cache_dir"
-	zip_path="$cache_dir/prebuilt.zip"
-	if [ ! -f "$zip_path" ] || ! echo "$PREBUILT_SHA256  $zip_path" | sha256sum -c - >/dev/null 2>&1; then
-		curl -fsSL "$PREBUILT_URL" -o "$zip_path"
-		echo "$PREBUILT_SHA256  $zip_path" | sha256sum -c -
+	archive="$cache_dir/engine.tar.xz"
+	if [ ! -f "$archive" ] || ! echo "$PREBUILT_SHA256  $archive" | sha256sum -c - >/dev/null 2>&1; then
+		curl -fsSL "$PREBUILT_URL" -o "$archive"
+		echo "$PREBUILT_SHA256  $archive" | sha256sum -c -
 	fi
-	rm -rf "$cache_dir/extracted"
-	mkdir -p "$cache_dir/extracted"
-	unzip -q "$zip_path" '7z.so' 'Codecs/*' -d "$cache_dir/extracted"
-	prebuilt_7z="$cache_dir/extracted/7z.so"
-	codec_dir="$cache_dir/extracted/Codecs"
-fi
-
-if [ ! -d "$source_dir/.git" ]; then
-	git clone --depth 1 --branch "$tag" https://github.com/NyaMisty/libc7zip.git "$source_dir"
+	rm -rf "$cache_dir/src"
+	mkdir -p "$cache_dir/src"
+	tar -xJf "$archive" -C "$cache_dir/src"
+	engine_src="$cache_dir/src/CPP/7zip/Bundles/Format7zF"
 fi
 
 # libc7zip does not export the FILETIME property accessor; sz/glue.c treats it as optional.
@@ -131,6 +131,9 @@ if [ -n "$prebuilt_7z" ]; then
 		[ -d "$codec_dir" ] || { echo "codec directory not found: $codec_dir" >&2; exit 1; }
 		cp -a "$codec_dir" "$output_dir/Codecs"
 	fi
+elif [ -n "$engine_src" ]; then
+	make -C "$engine_src" -f makefile.gcc LOCAL_FLAGS="-DZ7_EXTERNAL_CODECS -DZ7_ST -DZ7_USE_VIRTUAL_DESTRUCTOR_IN_IUNKNOWN"
+	cp "$engine_src/_o/7z.so" "$output_dir/"
 else
 	# libc7zip's CMake downloads p7zip 16.02 during configuration.
 	engine_dir="$source_dir/build/upstream-7zip-src"

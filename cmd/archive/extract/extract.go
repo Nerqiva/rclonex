@@ -48,7 +48,7 @@ func DefaultExtractOptions() ExtractOptions {
 func init() {
 	flagSet := Command.Flags()
 	flags.StringVarP(flagSet, &archivePassword, "archive-password", "", "", "Password for encrypted RAR and 7z archives", "")
-	flags.Int64VarP(flagSet, &archiveWindowSize, "archive-window-size", "", defaultWindowSize, "Sliding window cache size in bytes for random-access archives (ZIP, 7z, ISO9660); 0 disables caching", "")
+	flags.Int64VarP(flagSet, &archiveWindowSize, "archive-window-size", "", defaultWindowSize, "Ranged read cache size in bytes; smaller values cut TAR memory; 0 fetches only the requested span and can slow ZIP", "")
 	flags.BoolVarP(flagSet, &archiveSkipExisting, "archive-skip-existing", "", true, "Skip entries already present at the destination with the same size", "")
 	archive.Command.AddCommand(Command)
 }
@@ -103,12 +103,18 @@ a password) are supported: the volumes are streamed from the remote in order,
 nothing is staged locally. Spanned/multi-disk ZIPs and multi-part TAR archives
 are not supported.
 
---archive-window-size sets the size of the ranged read cache used for remote
-objects (16 MiB by default; 0 reads one byte at a time). For nested archives
-such as tar.gz the engine re-reads the decompressed stream on backward seeks
-and buffers at most RCLONEX_ARCHIVE_BUFFER_SIZE bytes (64 MiB by default;
-minimum 1 MiB). Memory usage also grows with the number of archive entries
-and with the dictionary size declared by 7z archives.
+--archive-window-size sets the ranged read cache used for remote objects
+(16 MiB by default). Smaller values lower peak memory for TAR, store ZIP,
+ISO, CAB, CPIO and AR. Value 0 fetches only the bytes each read asks for
+and can slow ZIP. Multi-volume RAR and 7z sets read with the cache
+disabled. Native 7z and RAR memory comes from the p7zip dictionary and
+entry count, not this flag. For 7z and RAR5, budget the dictionary size
+plus 35 to 45 MiB. Create new archives with a 64 MiB dictionary on
+memory-limited systems, 128 MiB for a balance, and 512 MiB only when about
+550 MiB of decompression RAM is available. For nested archives such as
+tar.gz the engine re-reads the decompressed stream on backward seeks and
+buffers at most RCLONEX_ARCHIVE_BUFFER_SIZE bytes (64 MiB by default;
+minimum 1 MiB).
 
 By default, entries whose destination object already exists with the same
 size are left untouched. This lets a retry continue an interrupted extraction

@@ -71,21 +71,20 @@ jobs:
       - name: Install native build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq cmake python3 curl unzip
+          sudo apt-get install -y -qq cmake python3 curl
           if [ "${{ matrix.target }}" = linux-arm64 ]; then
             sudo apt-get install -y -qq gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
           fi
-      - name: Download compatible prebuilt engine
+      - name: Download compatible engine source
         if: matrix.prebuilt
         run: |
           set -euo pipefail
           . third_party/sevenzip-go/PREBUILT
-          curl -fsSL -o "$RUNNER_TEMP/prebuilt.zip" "$PREBUILT_URL"
-          echo "$PREBUILT_SHA256  $RUNNER_TEMP/prebuilt.zip" | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/prebuilt"
-          unzip -q -o "$RUNNER_TEMP/prebuilt.zip" '7z.so' 'Codecs/*' -d "$RUNNER_TEMP/prebuilt"
-          echo "LIB7ZIP_7Z_SO=$RUNNER_TEMP/prebuilt/7z.so" >> "$GITHUB_ENV"
-          echo "LIB7ZIP_CODECS_DIR=$RUNNER_TEMP/prebuilt/Codecs" >> "$GITHUB_ENV"
+          curl -fsSL -o "$RUNNER_TEMP/engine.tar.xz" "$PREBUILT_URL"
+          echo "$PREBUILT_SHA256  $RUNNER_TEMP/engine.tar.xz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/engine"
+          tar -xJf "$RUNNER_TEMP/engine.tar.xz" -C "$RUNNER_TEMP/engine"
+          echo "LIB7ZIP_7Z_SRC=$RUNNER_TEMP/engine/CPP/7zip/Bundles/Format7zF" >> "$GITHUB_ENV"
       - name: Build sidecars
         env:
           LIB7ZIP_CXX: ${{ matrix.target == 'linux-arm64' && 'aarch64-linux-gnu-g++' || 'g++' }}
