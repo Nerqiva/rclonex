@@ -1,4 +1,4 @@
 package fs
 
 // VersionTag of rclonex (fork of rclone)
-var VersionTag = "v2026.11.28.2-alpha"
+var VersionTag = "v2026.11.28.3-alpha"
