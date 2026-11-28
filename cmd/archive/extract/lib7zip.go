@@ -529,7 +529,7 @@ func extractItems(args lib7zipArgs, lib *sz.Lib, archive *sz.Archive, depth int)
 		if linked {
 			item.Free()
 			if !fs.GetConfig(args.ctx).Links {
-				fs.Debugf(nil, "Skipping symlink %q in %s - use -l/--links to read it", name, args.srcFile)
+				fs.Debugf(args.srcObj, "Skipping symlink %q in %s - use -l/--links to read it", name, args.srcFile)
 				continue
 			}
 			err := args.handle(name+fs.LinkSuffix, int64(len(link)), mtime, false, func() (io.ReadCloser, error) {

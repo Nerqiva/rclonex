@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"os"
 	"strings"
 	"testing"
@@ -22,6 +23,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	fs.SetLogger(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	t.Cleanup(func() { fs.SetLogger(slog.Default().Handler()) })
+	ci := fs.GetConfig(context.Background())
+	oldLevel := ci.LogLevel
+	t.Cleanup(func() { ci.LogLevel = oldLevel })
+	ci.LogLevel = fs.LogLevelDebug
+	return &buf
+}
 
 func TestDestPath(t *testing.T) {
 	tests := []struct {
@@ -185,8 +198,12 @@ func TestArchiveExtractZip(t *testing.T) {
 	_, err := operations.Rcat(ctx, src, "archive.zip", io.NopCloser(bytes.NewReader(makeZip(t, entries))), time.Unix(1735689600, 0).UTC(), nil)
 	require.NoError(t, err)
 
+	logBuf := captureLog(t)
 	require.NoError(t, ArchiveExtract(ctx, dst, "", src, "archive.zip", DefaultExtractOptions()))
 	checkExtracted(t, ctx, dst, entries)
+	assert.Contains(t, logBuf.String(), "Extracting hello.txt")
+	assert.Contains(t, logBuf.String(), "object=archive.zip")
+	assert.Contains(t, logBuf.String(), "Extracted 3 files")
 }
 
 func TestArchiveExtractZipWindowSizeZero(t *testing.T) {
@@ -219,8 +236,10 @@ func TestArchiveExtractSkipExistingSameSize(t *testing.T) {
 	_, err = operations.Rcat(ctx, dst, hello.name, io.NopCloser(strings.NewReader(placeholder)), mt, nil)
 	require.NoError(t, err)
 
+	logBuf := captureLog(t)
 	err = ArchiveExtract(ctx, dst, "", src, "archive.zip", ExtractOptions{WindowSize: defaultWindowSize, SkipExisting: true})
 	require.NoError(t, err)
+	assert.Contains(t, logBuf.String(), "Skipping existing hello.txt")
 
 	obj, err := dst.NewObject(ctx, hello.name)
 	require.NoError(t, err)
@@ -279,8 +298,10 @@ func TestArchiveExtractCorruptZip(t *testing.T) {
 	_, err := operations.Rcat(ctx, src, "corrupt.zip", io.NopCloser(bytes.NewReader(data[:len(data)/2])), time.Unix(1735689600, 0).UTC(), nil)
 	require.NoError(t, err)
 
+	logBuf := captureLog(t)
 	err = ArchiveExtract(ctx, dst, "", src, "corrupt.zip", DefaultExtractOptions())
 	assert.Error(t, err)
+	assert.NotContains(t, logBuf.String(), "Extracted ")
 }
 
 type rangeIgnoringFs struct {

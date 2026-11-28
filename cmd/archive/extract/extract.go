@@ -173,7 +173,6 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 	fi := filter.GetConfig(ctx)
 	ci := fs.GetConfig(ctx)
 	srcObj, err = src.NewObject(ctx, srcFile)
-	fs.Debugf(nil, "srcFile: %q, src: %v", srcFile, src)
 	if errors.Is(err, fs.ErrorIsDir) {
 		return fmt.Errorf("source can't be a directory: %w", err)
 	} else if errors.Is(err, fs.ErrorObjectNotFound) {
@@ -181,13 +180,14 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 	} else if err != nil {
 		return fmt.Errorf("unable to access source: %w", err)
 	}
-	fs.Debugf(nil, "Source archive file: %s/%s", src.Root(), srcFile)
+	fs.Debugf(srcObj, "Source archive file: %s/%s", src.Root(), srcFile)
 	err = dst.Mkdir(ctx, dstDir)
 	if err != nil {
 		return fmt.Errorf("unable to access destination: %w", err)
 	}
 
 	fs.Debugf(dst, "Destination for extracted files: %q", dstDir)
+	fs.Logf(srcObj, "Extracting to %s", fs.LogDirName(dst, dstDir))
 	tr := accounting.Stats(ctx).NewTransfer(srcObj, nil)
 	defer tr.Done(ctx, err)
 	var options []fs.OpenOption
@@ -209,18 +209,18 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 			}
 			if opts.SkipExisting && size >= 0 {
 				if obj, err := dst.NewObject(ctx, remote); err == nil && obj.Size() == size {
-					fs.Debugf(nil, "Skipping existing %s", remote)
+					fs.Infof(srcObj, "Skipping existing %s", remote)
 					return nil
 				}
 			}
 			if isDir {
-				fs.Debugf(nil, "mkdir %s", remote)
+				fs.Debugf(dst, "mkdir %s", remote)
 				if ci.DryRun {
 					return nil
 				}
 				return operations.Mkdir(ctx, dst, remote)
 			}
-			fs.Debugf(nil, "Extract %s", remote)
+			fs.Infof(srcObj, "Extracting %s", remote)
 			if ci.DryRun {
 				filesExtracted++
 				return nil
@@ -249,9 +249,19 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 			options:    options,
 			handle:     handleEntry,
 		})
-		fs.Infof(nil, "Total files extracted %d", filesExtracted)
 		return err
 	})
+	if err != nil {
+		if filesExtracted > 0 {
+			fs.Infof(srcObj, "Extraction stopped after %d files", filesExtracted)
+		}
+		return err
+	}
+	if ci.DryRun {
+		fs.Logf(srcObj, "Would extract %d files", filesExtracted)
+	} else {
+		fs.Logf(srcObj, "Extracted %d files", filesExtracted)
+	}
 	return err
 }
 
@@ -291,7 +301,7 @@ func removePartial(ctx context.Context, remote string, obj fs.Object) {
 		return
 	}
 	if err := obj.Remove(ctx); err != nil && !errors.Is(err, fs.ErrorObjectNotFound) {
-		fs.Debugf(nil, "Failed to remove incomplete %q: %v", remote, err)
+		fs.Debugf(obj, "Failed to remove incomplete %q: %v", remote, err)
 	}
 }
 
