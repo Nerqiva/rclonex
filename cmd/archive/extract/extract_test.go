@@ -36,6 +36,41 @@ func captureLog(t *testing.T) *bytes.Buffer {
 	return &buf
 }
 
+type stubRemoveObject struct {
+	fs.Object
+	removeErr error
+}
+
+func (o *stubRemoveObject) Remove(context.Context) error { return o.removeErr }
+
+func (o *stubRemoveObject) String() string { return "stubRemoveObject" }
+
+func TestRemovePartialLogsWarning(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("remove failure warns", func(t *testing.T) {
+		buf := captureLog(t)
+		removePartial(ctx, "partial.txt", &stubRemoveObject{removeErr: errors.New("remove failed")})
+		log := buf.String()
+		assert.Contains(t, log, "level=WARN")
+		assert.Contains(t, log, "Failed to remove incomplete")
+		assert.Contains(t, log, "partial.txt")
+		assert.Contains(t, log, "remove failed")
+	})
+
+	t.Run("nil object logs nothing", func(t *testing.T) {
+		buf := captureLog(t)
+		removePartial(ctx, "partial.txt", nil)
+		assert.Empty(t, buf.String())
+	})
+
+	t.Run("missing object logs nothing", func(t *testing.T) {
+		buf := captureLog(t)
+		removePartial(ctx, "partial.txt", &stubRemoveObject{removeErr: fs.ErrorObjectNotFound})
+		assert.Empty(t, buf.String())
+	})
+}
+
 func TestDestPath(t *testing.T) {
 	tests := []struct {
 		name     string

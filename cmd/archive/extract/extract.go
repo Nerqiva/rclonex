@@ -274,7 +274,7 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 	})
 	if err != nil {
 		if filesExtracted > 0 {
-			fs.Infof(logObj, "Extraction stopped after %d files", filesExtracted)
+			fs.LogPrintf(fs.LogLevelWarning, logObj, "Extraction stopped after %d files", filesExtracted)
 		}
 		return err
 	}
@@ -322,7 +322,7 @@ func removePartial(ctx context.Context, remote string, obj fs.Object) {
 		return
 	}
 	if err := obj.Remove(ctx); err != nil && !errors.Is(err, fs.ErrorObjectNotFound) {
-		fs.Debugf(obj, "Failed to remove incomplete %q: %v", remote, err)
+		fs.LogPrintf(fs.LogLevelWarning, obj, "Failed to remove incomplete %q: %v", remote, err)
 	}
 }
 
