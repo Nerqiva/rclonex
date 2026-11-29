@@ -50,7 +50,7 @@ func TestMount(t *testing.T) {
 				t.Skip(err.Error() + ": run with: go test -c && sudo setcap cap_dac_read_search+ep ./nfsmount.test && ./nfsmount.test -test.v")
 			}
 			require.NoError(t, err)
-			// Configure rclone via environment var since the mount gets run in a subprocess
+			// Configure rclonex via environment var since the mount gets run in a subprocess
 			_ = os.Setenv("RCLONE_NFS_CACHE_DIR", nfs.Opt.HandleCacheDir)
 			_ = os.Setenv("RCLONE_NFS_CACHE_TYPE", cacheType)
 			t.Cleanup(func() {

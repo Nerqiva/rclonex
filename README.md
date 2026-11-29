@@ -1,8 +1,8 @@
 > **rclonex** — a public fork of rclone/rclone (github.com/rclone/rclone) adding streaming remote-to-remote archive extraction to `rclonex archive extract`. Binary name: `rclonex`. See [Fork notes](#rclonex-fork-notes) below. **This is a personal project — it is nowhere near production ready. Use it at your own risk.** All rclone copyright and the MIT license (see [COPYING](COPYING)) are preserved unchanged.
 
-# Rclone
+# Rclonex
 
-Rclone *("rsync for cloud storage")* is a command-line program to sync files and
+Rclonex *("rsync for cloud storage")* is a command-line program to sync files and
 directories to and from different cloud storage providers.
 
 ## Storage providers

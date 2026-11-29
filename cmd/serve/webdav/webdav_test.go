@@ -465,7 +465,7 @@ func mkcol(t *testing.T, baseURL, path string) {
 // RFC 4918 section 10.6 requires that when the Overwrite header is omitted
 // from a COPY or MOVE request, the resource MUST behave as if Overwrite: T
 // had been sent. The upstream golang.org/x/net/webdav library mis-handles
-// the MOVE case (see https://github.com/golang/go/issues/66059), so rclone
+// the MOVE case (see https://github.com/golang/go/issues/66059), so rclonex
 // normalises the header before delegating so the default matches the RFC.
 func TestMoveDefaultsToOverwrite(t *testing.T) {
 	testURL := startWritableServer(t)
@@ -489,7 +489,7 @@ func TestMoveDefaultsToOverwrite(t *testing.T) {
 		"expected 2xx, got %d", resp.StatusCode)
 }
 
-// TestMoveOverwriteFalseStillRejects ensures the rclone normalisation only
+// TestMoveOverwriteFalseStillRejects ensures the rclonex normalisation only
 // fills in a missing Overwrite header and never overrides an explicit
 // Overwrite: F sent by the client.
 func TestMoveOverwriteFalseStillRejects(t *testing.T) {

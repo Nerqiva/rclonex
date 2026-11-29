@@ -25,7 +25,7 @@ func TestRc(t *testing.T) {
 		require.NoError(t, config.SetConfigPath(oldConfigFile))
 	}()
 	// Set a temporary config file
-	require.NoError(t, config.SetConfigPath(filepath.Join(t.TempDir(), "rclone.conf")))
+	require.NoError(t, config.SetConfigPath(filepath.Join(t.TempDir(), "rclonex.conf")))
 	configfile.Install()
 	// Create the test remote
 	call := rc.Calls.Get("config/create")
@@ -76,9 +76,9 @@ func TestRc(t *testing.T) {
 	})
 
 	t.Run("ListRemotes", func(t *testing.T) {
-		assert.NoError(t, os.Setenv("RCLONE_CONFIG_MY-LOCAL_TYPE", "local"))
+		assert.NoError(t, os.Setenv("RCLONEX_CONFIG_MY-LOCAL_TYPE", "local"))
 		defer func() {
-			assert.NoError(t, os.Unsetenv("RCLONE_CONFIG_MY-LOCAL_TYPE"))
+			assert.NoError(t, os.Unsetenv("RCLONEX_CONFIG_MY-LOCAL_TYPE"))
 		}()
 		call := rc.Calls.Get("config/listremotes")
 		assert.NotNil(t, call)
@@ -96,9 +96,9 @@ func TestRc(t *testing.T) {
 	})
 
 	t.Run("ListRemotes long", func(t *testing.T) {
-		assert.NoError(t, os.Setenv("RCLONE_CONFIG_MY-LOCAL_TYPE", "local"))
+		assert.NoError(t, os.Setenv("RCLONEX_CONFIG_MY-LOCAL_TYPE", "local"))
 		defer func() {
-			assert.NoError(t, os.Unsetenv("RCLONE_CONFIG_MY-LOCAL_TYPE"))
+			assert.NoError(t, os.Unsetenv("RCLONEX_CONFIG_MY-LOCAL_TYPE"))
 		}()
 		call := rc.Calls.Get("config/listremotes")
 		assert.NotNil(t, call)

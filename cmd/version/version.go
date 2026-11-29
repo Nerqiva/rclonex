@@ -4,11 +4,13 @@ package version
 import (
 	"context"
 	"debug/buildinfo"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -20,6 +22,13 @@ import (
 	"github.com/rclone/rclone/fs/fshttp"
 	"github.com/spf13/cobra"
 )
+
+const releasesPageURL = "https://github.com/Nerqiva/rclonex/releases"
+
+// ReleasesAPIURL is the GitHub API endpoint that lists rclonex releases.
+var ReleasesAPIURL = "https://api.github.com/repos/Nerqiva/rclonex/releases?per_page=100"
+
+var prereleaseTag = regexp.MustCompile(`^v.*-`)
 
 var (
 	check = false
@@ -36,15 +45,15 @@ func init() {
 var commandDefinition = &cobra.Command{
 	Use:   "version",
 	Short: `Show the version number.`,
-	Long: `Show the rclone version number, the go version, the build target
+	Long: `Show the rclonex version number, the go version, the build target
 OS and architecture, the runtime OS and kernel version and bitness,
 build tags and the type of executable (static or dynamic).
 
 For example:
 
 ` + "```console" + `
-$ rclone version
-rclone v1.55.0
+$ rclonex version
+rclonex v2026.11.28.2-alpha
 - os/version: ubuntu 18.04 (64 bit)
 - os/kernel: 4.15.0-136-generic (x86_64)
 - os/type: linux
@@ -57,28 +66,17 @@ rclone v1.55.0
 Note: before rclone version 1.55 the os/type and os/arch lines were merged,
       and the "go/version" line was tagged as "go version".
 
-If you supply the --check flag, then it will do an online check to
-compare your version with the latest release and the latest beta.
+If you supply the --check flag, then it will do an online check to compare
+your version with the latest rclonex release on GitHub.
 
 ` + "```console" + `
-$ rclone version --check
-yours:  1.42.0.6
-latest: 1.42          (released 2018-06-16)
-beta:   1.42.0.5      (released 2018-06-17)
+$ rclonex version --check
+yours:  v2026.11.28.1-alpha
+latest: 2026.11.28.2-alpha          (released 2026-11-28)
+  upgrade: https://github.com/Nerqiva/rclonex/releases/tag/v2026.11.28.2-alpha
 ` + "```" + `
 
-Or
-
-` + "```console" + `
-$ rclone version --check
-yours:  1.41
-latest: 1.42          (released 2018-06-16)
-  upgrade: https://downloads.rclone.org/v1.42
-beta:   1.42.0.5      (released 2018-06-17)
-  upgrade: https://beta.rclone.org/v1.42-005-g56e1e820
-` + "```" + `
-
-If you supply the --deps flag then rclone will print a list of all the
+If you supply the --deps flag then rclonex will print a list of all the
 packages it depends on and their versions along with some other
 information about the build.`,
 	Annotations: map[string]string{
@@ -97,6 +95,35 @@ information about the build.`,
 		}
 		return nil
 	},
+}
+
+// ReleaseAsset is a downloadable file attached to a rclonex release.
+type ReleaseAsset struct {
+	// Name is the file name of the asset.
+	Name string
+	// URL is the browser download URL of the asset.
+	URL string
+}
+
+// Release is a rclonex release listed by the GitHub releases API.
+type Release struct {
+	// Tag is the release tag, for example v2026.11.28.2-alpha.
+	Tag string
+	// Date is the publication time of the release.
+	Date time.Time
+	// Assets are the files attached to the release.
+	Assets []ReleaseAsset
+}
+
+type githubAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+}
+
+type githubRelease struct {
+	TagName     string        `json:"tag_name"`
+	PublishedAt time.Time     `json:"published_at"`
+	Assets      []githubAsset `json:"assets"`
 }
 
 // strip a leading v off the string
@@ -122,6 +149,7 @@ func GetVersion(ctx context.Context, url string) (v *semver.Version, vs string, 
 		return v, vs, date, err
 	}
 	vs = strings.TrimSpace(string(bodyBytes))
+	vs = strings.TrimPrefix(vs, "rclonex ")
 	vs = strings.TrimPrefix(vs, "rclone ")
 	vs = strings.TrimRight(vs, "β")
 	date, err = http.ParseTime(resp.Header.Get("Last-Modified"))
@@ -132,38 +160,81 @@ func GetVersion(ctx context.Context, url string) (v *semver.Version, vs string, 
 	return v, vs, date, err
 }
 
+// GetReleases lists rclonex releases from the GitHub releases API.
+func GetReleases(ctx context.Context) (releases []Release, err error) {
+	resp, err := fshttp.NewClient(ctx).Get(ReleasesAPIURL)
+	if err != nil {
+		return nil, err
+	}
+	defer fs.CheckClose(resp.Body, &err)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("failed with %s listing rclonex releases", resp.Status)
+	}
+	var raw []githubRelease
+	if err = json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return nil, fmt.Errorf("failed to decode rclonex releases: %w", err)
+	}
+	for _, r := range raw {
+		release := Release{Tag: r.TagName, Date: r.PublishedAt}
+		for _, asset := range r.Assets {
+			release.Assets = append(release.Assets, ReleaseAsset{Name: asset.Name, URL: asset.BrowserDownloadURL})
+		}
+		releases = append(releases, release)
+	}
+	return releases, nil
+}
+
+// LatestRelease returns the rclonex prerelease with the highest version.
+func LatestRelease(releases []Release) (Release, error) {
+	var latest Release
+	var latestVersion *semver.Version
+	for _, release := range releases {
+		if !prereleaseTag.MatchString(release.Tag) {
+			continue
+		}
+		version, err := fs.Semver(release.Tag)
+		if err != nil {
+			continue
+		}
+		if latestVersion == nil || version.Compare(*latestVersion) > 0 {
+			latestVersion = version
+			latest = release
+		}
+	}
+	if latestVersion == nil {
+		return Release{}, errors.New("no rclonex prerelease found")
+	}
+	return latest, nil
+}
+
 // CheckVersion checks the installed version against available downloads
 func CheckVersion(ctx context.Context) {
 	vCurrent, err := fs.Semver(fs.Version)
 	if err != nil {
 		fs.Errorf(nil, "Failed to parse version: %v", err)
+		return
+	}
+	releases, err := GetReleases(ctx)
+	if err != nil {
+		fs.Errorf(nil, "Failed to list rclonex releases: %v", err)
+		return
+	}
+	release, err := LatestRelease(releases)
+	if err != nil {
+		fs.Errorf(nil, "Failed to find latest rclonex release: %v", err)
+		return
+	}
+	v, err := fs.Semver(release.Tag)
+	if err != nil {
+		fs.Errorf(nil, "Failed to parse version %q: %v", release.Tag, err)
+		return
 	}
 	const timeFormat = "2006-01-02"
-
-	printVersion := func(what, url string) {
-		v, vs, t, err := GetVersion(ctx, url+"version.txt")
-		if err != nil {
-			fs.Errorf(nil, "Failed to get rclone %s version: %v", what, err)
-			return
-		}
-		fmt.Printf("%-8s%-40v %20s\n",
-			what+":",
-			v,
-			"(released "+t.Format(timeFormat)+")",
-		)
-		if v.Compare(*vCurrent) > 0 {
-			fmt.Printf("  upgrade: %s\n", url+vs)
-		}
-	}
 	fmt.Printf("yours:  %-13s\n", fs.Version)
-	printVersion(
-		"latest",
-		"https://downloads.rclone.org/",
-	)
-	printVersion(
-		"beta",
-		"https://beta.rclone.org/",
-	)
+	fmt.Printf("%-8s%-40v %20s\n", "latest:", release.Tag, "(released "+release.Date.Format(timeFormat)+")")
+	if v.Compare(*vCurrent) > 0 {
+		fmt.Printf("  upgrade: %s/tag/%s\n", releasesPageURL, release.Tag)
+	}
 	if strings.HasSuffix(fs.Version, "-DEV") {
 		fmt.Println("Your version is compiled from git so comparisons may be wrong.")
 	}

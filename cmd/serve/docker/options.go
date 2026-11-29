@@ -25,12 +25,12 @@ import (
 //   - "mount-type" can be "mount", "cmount" or "mount2", defaults to
 //     first found (optional).
 //   - "persist" is reserved for future to create remotes persisted
-//     in rclone.conf similar to rcd (optional).
+//     in rclonex.conf similar to rcd (optional).
 //
 // Unlike rcd we use the flat naming scheme for mount, vfs and backend
 // options without substructures. Dashes, underscores and mixed case
 // in option names can be used interchangeably. Option name conflicts
-// can be resolved in a manner similar to rclone CLI by adding prefixes:
+// can be resolved in a manner similar to rclonex CLI by adding prefixes:
 // "vfs-", primary mount backend type like "sftp-", and so on.
 //
 // After triaging the options are put in MountOpt, VFSOpt or connect

@@ -86,7 +86,7 @@ Different options may also affect which properties are included:
 - If ` + "`--encrypted`" + ` is not specified the Encrypted and EncryptedPath
   properties will be omitted - even for encrypted remotes.
 - If ` + "`--metadata`" + ` is set then an additional Metadata property will be
-  returned. This will have [metadata](/docs/#metadata) in rclone standard format
+  returned. This will have [metadata](/docs/#metadata) in rclonex standard format
   as a JSON object.
 
 The default is to list directories and files/objects, but this can be changed

@@ -1,7 +1,7 @@
-# s3-tests for rclone serve s3
+# s3-tests for rclonex serve s3
 
 This runs the [ceph/s3-tests](https://github.com/ceph/s3-tests) S3
-compatibility suite against `rclone serve s3`.
+compatibility suite against `rclonex serve s3`.
 
 It needs `git`, `go` and `python3` (with the `venv` module). Run it with
 
@@ -11,7 +11,7 @@ cmd/serve/s3/s3tests/run.sh
 
 This fetches s3-tests at a pinned commit, makes a Python venv with the
 pinned `requirements.txt` (both cached in `~/.cache/rclone-s3tests`),
-builds rclone from this tree and serves a temporary local directory
+builds rclonex from this tree and serves a temporary local directory
 with the three users s3-tests needs. A full run takes about 10 minutes.
 
 To run a subset, pass test ids or pytest options
@@ -36,7 +36,7 @@ Results go to a temporary directory (or `$S3TESTS_OUT`) which has
 
 - `pytest.log` - the full pytest output, with tracebacks
 - `junit.xml` - machine readable results
-- `rclone.log` - the log from `rclone serve s3`
+- `rclone.log` - the log from `rclonex serve s3`
 - `report.txt` - the summary printed at the end
 
 The summary shows pass/fail/skip counts by feature area and the

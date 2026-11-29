@@ -40,7 +40,7 @@ type execCommand struct {
 
 var shellUnEscapeRegex = regexp.MustCompile(`\\(.)`)
 
-// Unescape a string that was escaped by rclone
+// Unescape a string that was escaped by rclonex
 func shellUnEscape(str string) string {
 	str = strings.ReplaceAll(str, "'\n'", "\n")
 	str = shellUnEscapeRegex.ReplaceAllString(str, `$1`)
@@ -55,7 +55,7 @@ type conn struct {
 }
 
 // execCommand implements an extremely limited number of commands to
-// interoperate with the rclone sftp backend
+// interoperate with the rclonex sftp backend
 func (c *conn) execCommand(ctx context.Context, out io.Writer, command string) (err error) {
 	defer recoverPanic(&err)
 	binary, args := command, ""
@@ -370,7 +370,7 @@ func serveChannel(rwc io.ReadWriteCloser, h sftp.Handlers, what string) error {
 
 func serveStdio(f fs.Fs) error {
 	if terminal.IsTerminal(int(os.Stdout.Fd())) {
-		return errors.New("refusing to run SFTP server directly on a terminal. Please let sshd start rclone, by connecting with sftp or sshfs")
+		return errors.New("refusing to run SFTP server directly on a terminal. Please let sshd start rclonex, by connecting with sftp or sshfs")
 	}
 	sshChannel := &stdioChannel{
 		stdin:  os.Stdin,

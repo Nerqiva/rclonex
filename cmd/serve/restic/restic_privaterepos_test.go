@@ -27,7 +27,7 @@ func TestResticPrivateRepositories(t *testing.T) {
 	_, err := io.ReadFull(rand.Reader, buf)
 	require.NoError(t, err)
 
-	// setup rclone with a local backend in a temporary directory
+	// setup rclonex with a local backend in a temporary directory
 	tempdir := t.TempDir()
 
 	opt := newOpt()

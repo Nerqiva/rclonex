@@ -151,17 +151,17 @@ func onUnmount() {
 	}
 }
 
-// logger handles go-nfs logs and reroutes them to rclone's logging system
+// logger handles go-nfs logs and reroutes them to rclonex's logging system
 type logger struct {
 	level nfs.LogLevel
 }
 
-// logPrint intercepts go-nfs logs and calls rclone's log system instead
+// logPrint intercepts go-nfs logs and calls rclonex's log system instead
 func (l *logger) logPrint(level fs.LogLevel, args ...any) {
 	fs.LogPrintf(level, "nfs", "%s", fmt.Sprint(args...))
 }
 
-// logPrintf intercepts go-nfs logs and calls rclone's log system instead
+// logPrintf intercepts go-nfs logs and calls rclonex's log system instead
 func (l *logger) logPrintf(level fs.LogLevel, format string, args ...any) {
 	fs.LogPrintf(level, "nfs", format, args...)
 }

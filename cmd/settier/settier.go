@@ -30,19 +30,19 @@ inaccessible.true
 You can use it to tier single object
 
 ` + "```console" + `
-rclone settier Cool remote:path/file
+rclonex settier Cool remote:path/file
 ` + "```" + `
 
-Or use rclone filters to set tier on only specific files
+Or use rclonex filters to set tier on only specific files
 
 ` + "```console" + `
-rclone --include "*.txt" settier Hot remote:path/dir
+rclonex --include "*.txt" settier Hot remote:path/dir
 ` + "```" + `
 
 Or just provide remote directory and all files in directory will be tiered
 
 ` + "```console" + `
-rclone settier tier remote:path/dir
+rclonex settier tier remote:path/dir
 ` + "```",
 	Annotations: map[string]string{
 		"versionIntroduced": "v1.44",

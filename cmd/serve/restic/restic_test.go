@@ -186,7 +186,7 @@ func (f *listErrorFs) List(ctx context.Context, dir string) (entries fs.DirEntri
 
 func TestListErrors(t *testing.T) {
 	ctx := context.Background()
-	// setup rclone with a local backend in a temporary directory
+	// setup rclonex with a local backend in a temporary directory
 	tempdir := t.TempDir()
 	opt := newOpt()
 
@@ -211,7 +211,7 @@ func (f *newObjectErrorFs) NewObject(ctx context.Context, remote string) (fs.Obj
 
 func TestServeErrors(t *testing.T) {
 	ctx := context.Background()
-	// setup rclone with a local backend in a temporary directory
+	// setup rclonex with a local backend in a temporary directory
 	tempdir := t.TempDir()
 	opt := newOpt()
 
@@ -231,7 +231,7 @@ func TestServeErrors(t *testing.T) {
 
 func TestDeleteErrors(t *testing.T) {
 	ctx := context.Background()
-	// setup rclone with a local backend in a temporary directory
+	// setup rclonex with a local backend in a temporary directory
 	tempdir := t.TempDir()
 	opt := newOpt()
 

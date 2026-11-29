@@ -1,6 +1,6 @@
 //go:build !plan9
 
-// Package ftp implements an FTP server for rclone
+// Package ftp implements an FTP server for rclonex
 package ftp
 
 import (
@@ -181,7 +181,7 @@ type driver struct {
 // sessions can share a username but resolve to different proxy backends, so a
 // username-keyed store would let a later login rebind an earlier session's
 // operations to the later session's backend.
-const sessionObscuredPassKey = "rclone-obscured-pass"
+const sessionObscuredPassKey = "rclonex-obscured-pass"
 
 func init() {
 	fs.RegisterGlobalOptions(fs.OptionsInfo{Name: "ftp", Opt: &Opt, Options: OptionsInfo})
@@ -220,8 +220,8 @@ func newServer(ctx context.Context, f fs.Fs, opt *Options, vfsOpt *vfscommon.Opt
 	}
 
 	ftpopt := &ftp.Options{
-		Name:           "Rclone FTP Server",
-		WelcomeMessage: "Welcome to Rclone " + fs.Version + " FTP Server",
+		Name:           "Rclonex FTP Server",
+		WelcomeMessage: "Welcome to Rclonex " + fs.Version + " FTP Server",
 		Driver:         d,
 		Hostname:       host,
 		Port:           portNum,

@@ -105,7 +105,7 @@ Returns
     - source - where the remote is defined: "file" or "environment"
     - description - description of the remote
 
-The objects are the same as those output by "rclone listremotes --long --json".
+The objects are the same as those output by "rclonex listremotes --long --json".
 
 See the [listremotes](/commands/rclone_listremotes/) command for more information on the above.
 `,
@@ -353,8 +353,8 @@ Returns a JSON object with the following keys:
 Eg
 
     {
-        "cache": "/home/USER/.cache/rclone",
-        "config": "/home/USER/.rclone.conf",
+        "cache": "/home/USER/.cache/rclonex",
+        "config": "/home/USER/.rclonex.conf",
         "temp": "/tmp"
     }
 

@@ -13,7 +13,7 @@ import (
 	"github.com/rclone/rclone/fs/operations"
 )
 
-// FsPath converts Fs to a suitable rclone argument
+// FsPath converts Fs to a suitable rclonex argument
 func FsPath(f fs.Info) string {
 	name, path, slash := f.Name(), f.Root(), "/"
 	if name == "local" {

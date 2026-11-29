@@ -37,11 +37,11 @@ func TestFixArgsForSymlinkIdentity(t *testing.T) {
 
 func TestFixArgsForSymlinkCorrectName(t *testing.T) {
 	assert.Equal(t,
-		maybeTransformArgs([]string{"git-annex-remote-rclone-builtin"}),
-		[]string{"git-annex-remote-rclone-builtin", "gitannex"})
+		maybeTransformArgs([]string{"git-annex-remote-rclonex-builtin"}),
+		[]string{"git-annex-remote-rclonex-builtin", "gitannex"})
 	assert.Equal(t,
-		maybeTransformArgs([]string{"/path/to/git-annex-remote-rclone-builtin"}),
-		[]string{"/path/to/git-annex-remote-rclone-builtin", "gitannex"})
+		maybeTransformArgs([]string{"/path/to/git-annex-remote-rclonex-builtin"}),
+		[]string{"/path/to/git-annex-remote-rclonex-builtin", "gitannex"})
 }
 
 type messageParserTestCase struct {
@@ -713,7 +713,7 @@ var fstestTestCases = []testCase{
 	{
 		label: "HandlesPrepareWithRemoteContainingOptions",
 		testProtocolFunc: func(t *testing.T, h *testState) {
-			const envVar = "RCLONE_CONFIG_fake_remote_TYPE"
+			const envVar = "RCLONEX_CONFIG_fake_remote_TYPE"
 			require.NoError(t, os.Setenv(envVar, "memory"))
 			t.Cleanup(func() { require.NoError(t, os.Unsetenv(envVar)) })
 

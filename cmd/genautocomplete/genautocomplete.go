@@ -13,7 +13,7 @@ func init() {
 var completionDefinition = &cobra.Command{
 	Use:   "completion [shell]",
 	Short: `Output completion script for a given shell.`,
-	Long: `Generates a shell completion script for rclone.
+	Long: `Generates a shell completion script for rclonex.
 Run with ` + "`--help`" + ` to list the supported shells.
 Enum-valued flags such as ` + "`--log-level`" + ` and ` + "`--vfs-cache-mode`" + `
 also complete their supported values.`,

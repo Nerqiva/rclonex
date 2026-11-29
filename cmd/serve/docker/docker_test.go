@@ -277,7 +277,7 @@ func TestDockerPluginRestoreStateConfined(t *testing.T) {
 		}
 	}()
 
-	// Persist a state file as an older, vulnerable rclone might have: a
+	// Persist a state file as an older, vulnerable rclonex might have: a
 	// benign name but a mountpoint that escapes the base directory.
 	escaped := filepath.Join(filepath.Dir(testDir), "docker-escape-restore")
 	require.NoDirExists(t, escaped)
@@ -475,7 +475,7 @@ func testMountAPI(t *testing.T, sockAddr string) {
 	if sockAddr != "" {
 		cli = newAPIClient(t, sockAddr, "")
 	} else {
-		unixPath = filepath.Join(testDir, "rclone.sock")
+		unixPath = filepath.Join(testDir, "rclonex.sock")
 		cli = newAPIClient(t, "localhost", unixPath)
 	}
 

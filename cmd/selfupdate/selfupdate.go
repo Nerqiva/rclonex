@@ -4,9 +4,11 @@
 package selfupdate
 
 import (
+	"archive/tar"
 	"archive/zip"
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	_ "embed"
@@ -16,9 +18,7 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 
@@ -37,14 +37,16 @@ import (
 //go:embed selfupdate.md
 var selfUpdateHelp string
 
+const releasesDownloadURL = "https://github.com/Nerqiva/rclonex/releases/download"
+
 // Options contains options for the self-update command
 type Options struct {
 	Check   bool
 	Output  string // output path
-	Beta    bool   // mutually exclusive with Stable (false means "stable")
-	Stable  bool   // mutually exclusive with Beta
+	Beta    bool   // accepted for compatibility, rclonex publishes prereleases only
+	Stable  bool   // accepted for compatibility, rclonex publishes prereleases only
 	Version string
-	Package string // package format: zip, deb, rpm (empty string means "zip")
+	Package string // package format: zip (empty string means "zip")
 }
 
 // Opt is options set via command line
@@ -55,16 +57,16 @@ func init() {
 	cmdFlags := cmdSelfUpdate.Flags()
 	flags.BoolVarP(cmdFlags, &Opt.Check, "check", "", Opt.Check, "Check for latest release, do not download", "")
 	flags.StringVarP(cmdFlags, &Opt.Output, "output", "", Opt.Output, "Save the downloaded binary at a given path (default: replace running binary)", "")
-	flags.BoolVarP(cmdFlags, &Opt.Stable, "stable", "", Opt.Stable, "Install stable release (this is the default)", "")
-	flags.BoolVarP(cmdFlags, &Opt.Beta, "beta", "", Opt.Beta, "Install beta release", "")
-	flags.StringVarP(cmdFlags, &Opt.Version, "version", "", Opt.Version, "Install the given rclone version (default: latest)", "")
-	flags.StringVarP(cmdFlags, &Opt.Package, "package", "", Opt.Package, "Package format: zip|deb|rpm (default: zip)", "")
+	flags.BoolVarP(cmdFlags, &Opt.Stable, "stable", "", Opt.Stable, "Install the latest release (this is the default)", "")
+	flags.BoolVarP(cmdFlags, &Opt.Beta, "beta", "", Opt.Beta, "Install the latest prerelease (rclonex publishes prereleases only)", "")
+	flags.StringVarP(cmdFlags, &Opt.Version, "version", "", Opt.Version, "Install the given rclonex version (default: latest)", "")
+	flags.StringVarP(cmdFlags, &Opt.Package, "package", "", Opt.Package, "Package format: zip (rclonex publishes no deb/rpm packages)", "")
 }
 
 var cmdSelfUpdate = &cobra.Command{
 	Use:     "selfupdate",
 	Aliases: []string{"self-update"},
-	Short:   `Update the rclone binary.`,
+	Short:   `Update the rclonex binary.`,
 	Long:    strings.TrimSpace(selfUpdateHelp),
 	Annotations: map[string]string{
 		"versionIntroduced": "v1.55",
@@ -80,86 +82,63 @@ var cmdSelfUpdate = &cobra.Command{
 			versionCmd.CheckVersion(ctx)
 			return
 		}
-		if Opt.Package != "zip" {
-			if Opt.Package != "deb" && Opt.Package != "rpm" {
-				fs.Fatalf(nil, "--package should be one of zip|deb|rpm")
-			}
-			if runtime.GOOS != "linux" {
-				fs.Fatalf(nil, ".deb and .rpm packages are supported only on Linux")
-			} else if os.Geteuid() != 0 && !Opt.Check {
-				fs.Fatalf(nil, ".deb and .rpm must be installed by root")
-			}
-			if Opt.Output != "" && !Opt.Check {
-				fmt.Println("Warning: --output is ignored with --package deb|rpm")
-			}
-		}
-		if err := InstallUpdate(context.Background(), &Opt); err != nil {
+		if err := InstallUpdate(ctx, &Opt); err != nil {
 			fs.Fatalf(nil, "Error: %v", err)
 		}
 	},
 }
 
-// GetVersion can get the latest release number from the download site
-// or massage a stable release number - prepend semantic "v" prefix
-// or find the latest micro release for a given major.minor release.
-// Note: this will not be applied to beta releases.
+// GetVersion finds a rclonex release on GitHub and returns its tag and the
+// base URL for that release's assets. An empty version selects the newest
+// prerelease. beta is accepted for compatibility; rclonex publishes
+// prereleases only.
 func GetVersion(ctx context.Context, beta bool, version string) (newVersion, siteURL string, err error) {
-	siteURL = "https://downloads.rclone.org"
-	if beta {
-		siteURL = "https://beta.rclone.org"
+	releases, err := versionCmd.GetReleases(ctx)
+	if err != nil {
+		return "", "", fmt.Errorf("unable to list rclonex releases: %w", err)
 	}
 
+	var release versionCmd.Release
 	if version == "" {
-		// Request the latest release number from the download site
-		_, newVersion, _, err = versionCmd.GetVersion(ctx, siteURL+"/version.txt")
-		return
-	}
-
-	newVersion = version
-	if version[0] != 'v' {
-		newVersion = "v" + version
-	}
-	if beta {
-		return
-	}
-
-	if valid, _ := regexp.MatchString(`^v\d+\.\d+(\.\d+)?$`, newVersion); !valid {
-		return "", siteURL, errors.New("invalid semantic version")
-	}
-
-	// Find the latest stable micro release
-	if strings.Count(newVersion, ".") == 1 {
-		html, err := downloadFile(ctx, siteURL)
+		release, err = versionCmd.LatestRelease(releases)
 		if err != nil {
-			return "", siteURL, fmt.Errorf("failed to get list of releases: %w", err)
+			return "", "", err
 		}
-		newVersion, err = latestMicroRelease(html, newVersion)
-		if err != nil {
-			return "", siteURL, err
+	} else {
+		tag := version
+		if !strings.HasPrefix(tag, "v") {
+			tag = "v" + tag
+		}
+		for _, candidate := range releases {
+			if candidate.Tag == tag {
+				release = candidate
+				break
+			}
+		}
+		if release.Tag == "" {
+			return "", "", fmt.Errorf("rclonex release %s not found", tag)
 		}
 	}
-	return
+
+	return release.Tag, releaseBaseURL(release), nil
 }
 
-// latestMicroRelease returns the latest micro release of the
-// major.minor release version linked to from the HTML index of
-// releases.
-func latestMicroRelease(html []byte, version string) (string, error) {
-	// The links may or may not start with ./ depending on what made the index
-	reSubver := fmt.Sprintf(`href="(?:\./)?(%s\.\d+)/"`, regexp.QuoteMeta(version))
-	allSubvers := regexp.MustCompile(reSubver).FindAllSubmatch(html, -1)
-	if allSubvers == nil {
-		return "", errors.New("could not find the minor release")
+func releaseBaseURL(release versionCmd.Release) string {
+	for _, asset := range release.Assets {
+		if i := strings.LastIndex(asset.URL, "/"+asset.Name); i >= 0 {
+			return asset.URL[:i]
+		}
 	}
-	// Use the fact that releases in the index are sorted by date
-	return string(allSubvers[len(allSubvers)-1][1]), nil
+	return releasesDownloadURL + "/" + release.Tag
 }
 
-// InstallUpdate performs rclone self-update
+// InstallUpdate performs rclonex self-update
 func InstallUpdate(ctx context.Context, opt *Options) error {
-	// Find the latest release number
 	if opt.Stable && opt.Beta {
 		return errors.New("--stable and --beta are mutually exclusive")
+	}
+	if opt.Package != "" && opt.Package != "zip" {
+		return fmt.Errorf("rclonex does not publish %s packages, use --package zip", opt.Package)
 	}
 
 	// The `cmount` tag is added by cmd/cmount/mount.go only if build is static.
@@ -174,22 +153,17 @@ func InstallUpdate(ctx context.Context, opt *Options) error {
 	}
 
 	oldVersion := fs.Version
-	if newVersion == oldVersion {
-		fs.Logf(nil, "rclone is up to date")
-		return nil
+	oldSemver, err := fs.Semver(oldVersion)
+	if err != nil {
+		return fmt.Errorf("unable to parse current version %q: %w", oldVersion, err)
 	}
-
-	// Install .deb/.rpm package if requested by user
-	if opt.Package == "deb" || opt.Package == "rpm" {
-		if opt.Check {
-			fmt.Println("Warning: --package flag is ignored in --check mode")
-		} else {
-			err := installPackage(ctx, opt.Beta, newVersion, siteURL, opt.Package)
-			if err == nil {
-				fs.Logf(nil, "Successfully updated rclone package from version %s to version %s", oldVersion, newVersion)
-			}
-			return err
-		}
+	newSemver, err := fs.Semver(newVersion)
+	if err != nil {
+		return fmt.Errorf("unable to parse release version %q: %w", newVersion, err)
+	}
+	if newSemver.Compare(*oldSemver) == 0 {
+		fs.Logf(nil, "rclonex is up to date")
+		return nil
 	}
 
 	// Get the current executable path
@@ -204,7 +178,7 @@ func InstallUpdate(ctx context.Context, opt *Options) error {
 	}
 
 	if opt.Check {
-		fmt.Printf("Without --check this would install rclone version %s at %s\n", newVersion, targetFile)
+		fmt.Printf("Without --check this would install rclonex version %s at %s\n", newVersion, targetFile)
 		return nil
 	}
 
@@ -229,45 +203,16 @@ func InstallUpdate(ctx context.Context, opt *Options) error {
 	}
 
 	// Download the update as a temporary file
-	err = downloadUpdate(ctx, opt.Beta, newVersion, siteURL, newFile, "zip")
+	err = downloadUpdate(ctx, siteURL, newFile)
 	if err != nil {
-		return fmt.Errorf("failed to update rclone: %w", err)
+		return fmt.Errorf("failed to update rclonex: %w", err)
 	}
 
 	err = replaceExecutable(targetFile, newFile, savedFile)
 	if err == nil {
-		fs.Logf(nil, "Successfully updated rclone from version %s to version %s", oldVersion, newVersion)
+		fs.Logf(nil, "Successfully updated rclonex from version %s to version %s", oldVersion, newVersion)
 	}
 	return err
-}
-
-func installPackage(ctx context.Context, beta bool, version, siteURL, packageFormat string) error {
-	tempFile, err := os.CreateTemp("", "rclone.*."+packageFormat)
-	if err != nil {
-		return fmt.Errorf("unable to write temporary package: %w", err)
-	}
-	packageFile := tempFile.Name()
-	_ = tempFile.Close()
-	defer func() {
-		if rmErr := os.Remove(packageFile); rmErr != nil {
-			fs.Errorf(nil, "%s: could not remove temporary package: %v", packageFile, rmErr)
-		}
-	}()
-	if err := downloadUpdate(ctx, beta, version, siteURL, packageFile, packageFormat); err != nil {
-		return err
-	}
-
-	packageCommand := "dpkg"
-	if packageFormat == "rpm" {
-		packageCommand = "rpm"
-	}
-	cmd := exec.Command(packageCommand, "-i", packageFile)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("failed to run %s: %v", packageCommand, err)
-	}
-	return nil
 }
 
 func replaceExecutable(targetFile, newFile, savedFile string) error {
@@ -347,35 +292,12 @@ func makeRandomExeName(baseName, extension string) (string, error) {
 	return "", fmt.Errorf("cannot find a file name like %s.xxxx.%s", baseName, extension)
 }
 
-func downloadUpdate(ctx context.Context, beta bool, version, siteURL, newFile, packageFormat string) error {
-	osName := runtime.GOOS
-	if osName == "darwin" {
-		osName = "osx"
+func downloadUpdate(ctx context.Context, siteURL, newFile string) error {
+	archiveName := fmt.Sprintf("rclonex_%s_%s.tar.gz", runtime.GOOS, runtime.GOARCH)
+	if runtime.GOOS == "windows" {
+		archiveName = fmt.Sprintf("rclonex_windows_%s.zip", runtime.GOARCH)
 	}
-	arch := runtime.GOARCH
-	if arch == "arm" {
-		// Check the ARM compatibility level of the current CPU.
-		// We don't know if this matches the rclone binary currently running, it
-		// could for example be a ARMv6 variant running on a ARMv7 compatible CPU,
-		// so we will simply pick the best possible variant.
-		switch buildinfo.GetSupportedGOARM() {
-		case 7:
-			// This system can run any binaries built with GOARCH=arm, including GOARM=7.
-			// Pick the ARMv7 variant of rclone, published with suffix "arm-v7".
-			arch = "arm-v7"
-		case 6:
-			// This system can run binaries built with GOARCH=arm and GOARM=6 or lower.
-			// Pick the ARMv6 variant of rclone, published with suffix "arm-v6".
-			arch = "arm-v6"
-		case 5:
-			// This system can only run binaries built with GOARCH=arm and GOARM=5.
-			// Pick the ARMv5 variant of rclone, which also works without hardfloat,
-			// published with suffix "arm".
-			arch = "arm"
-		}
-	}
-	archiveFilename := fmt.Sprintf("rclone-%s-%s-%s.%s", version, osName, arch, packageFormat)
-	archiveURL := fmt.Sprintf("%s/%s/%s", siteURL, version, archiveFilename)
+	archiveURL := siteURL + "/" + archiveName
 	archiveBuf, err := downloadFile(ctx, archiveURL)
 	if err != nil {
 		return err
@@ -384,27 +306,21 @@ func downloadUpdate(ctx context.Context, beta bool, version, siteURL, newFile, p
 	strHash := hex.EncodeToString(gotHash[:])
 	fs.Debugf(nil, "downloaded release archive with hashsum %s from %s", strHash, archiveURL)
 
-	// CI/CD does not provide hashsums for beta releases
-	if !beta {
-		if err := verifyHashsum(ctx, siteURL, version, archiveFilename, gotHash[:]); err != nil {
-			return err
-		}
+	if err := verifyHashsum(ctx, siteURL, "rclonex", archiveName, gotHash[:]); err != nil {
+		return err
 	}
 
-	if packageFormat == "deb" || packageFormat == "rpm" {
-		if err := os.WriteFile(newFile, archiveBuf, 0644); err != nil {
-			return fmt.Errorf("cannot write temporary .%s: %w", packageFormat, err)
-		}
-		return nil
-	}
-
-	entryName := fmt.Sprintf("rclone-%s-%s-%s/rclone", version, osName, arch)
+	entryName := "rclonex"
 	if runtime.GOOS == "windows" {
 		entryName += ".exe"
 	}
 
 	// Extract executable to a temporary file, then replace it by an instant rename
-	err = extractZipToFile(archiveBuf, entryName, newFile)
+	if runtime.GOOS == "windows" {
+		err = extractZipToFile(archiveBuf, entryName, newFile)
+	} else {
+		err = extractTarGzToFile(archiveBuf, entryName, newFile)
+	}
 	if err != nil {
 		return err
 	}
@@ -448,7 +364,7 @@ func verifyAccess(file string) error {
 func findFileHash(buf []byte, filename string) (hash []byte, err error) {
 	lines := bufio.NewScanner(bytes.NewReader(buf))
 	for lines.Scan() {
-		tokens := strings.Split(lines.Text(), "  ")
+		tokens := strings.Fields(lines.Text())
 		if len(tokens) == 2 && tokens[1] == filename {
 			if hash, err := hex.DecodeString(tokens[0]); err == nil {
 				return hash, nil
@@ -456,6 +372,45 @@ func findFileHash(buf []byte, filename string) (hash []byte, err error) {
 		}
 	}
 	return nil, fmt.Errorf("%s: unable to find hash", filename)
+}
+
+func extractTarGzToFile(buf []byte, entryName, newFile string) error {
+	gzReader, err := gzip.NewReader(bytes.NewReader(buf))
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = gzReader.Close()
+	}()
+
+	tarReader := tar.NewReader(gzReader)
+	for {
+		header, err := tarReader.Next()
+		if errors.Is(err, io.EOF) {
+			return fmt.Errorf("%s: file not found in archive", entryName)
+		}
+		if err != nil {
+			return err
+		}
+		if header.Name != entryName {
+			continue
+		}
+		if err := os.Remove(newFile); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("%s: unable to create new file: %v", newFile, err)
+		}
+		writer, err := os.OpenFile(newFile, os.O_CREATE|os.O_EXCL|os.O_WRONLY, os.FileMode(0755))
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(writer, tarReader)
+		_ = writer.Close()
+		if err != nil {
+			if rmErr := os.Remove(newFile); rmErr != nil {
+				fs.Errorf(nil, "%s: could not remove temporary file: %v", newFile, rmErr)
+			}
+		}
+		return err
+	}
 }
 
 func extractZipToFile(buf []byte, entryName, newFile string) error {

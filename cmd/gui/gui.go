@@ -1,4 +1,4 @@
-// Package gui implements the "rclone gui" command.
+// Package gui implements the "rclonex gui" command.
 package gui
 
 import (
@@ -58,42 +58,42 @@ func init() {
 var commandDefinition = &cobra.Command{
 	Use:   "gui [path]",
 	Short: `Open the web based GUI.`,
-	Long: `This command starts an embedded web GUI for rclone and opens it in
+	Long: `This command starts an embedded web GUI for rclonex and opens it in
 your default browser.
 
 This starts an RC API server and a GUI server on separate localhost
 ports, generates login credentials automatically unless --no-auth
 is specified, and opens the browser already authenticated.
 
-    rclone gui
+    rclonex gui
 
-By default rclone gui serves the web GUI that was embedded into the
-rclone binary at build time from https://github.com/rclone/rclone-web/
+By default rclonex gui serves the web GUI that was embedded into the
+rclonex binary at build time from https://github.com/rclone/rclone-web/
 You can override this by passing a path to either an unpacked GUI
 directory or a dist.zip archive (e.g. one downloaded from the
-rclone-web releases page):
+rclonex-web releases page):
 
-    rclone gui ./my-dist/
-    rclone gui ./dist.zip
+    rclonex gui ./my-dist/
+    rclonex gui ./dist.zip
 
 This is useful for iterating on the GUI locally without rebuilding
-rclone, or for serving a different GUI release than the one embedded.
+rclonex, or for serving a different GUI release than the one embedded.
 
 Use --no-open-browser to skip opening the browser automatically:
 
-    rclone gui --no-open-browser
+    rclonex gui --no-open-browser
 
 Use --addr to bind the GUI to a specific address:
 
-    rclone gui --addr localhost:5580
+    rclonex gui --addr localhost:5580
 
 Use --user and --pass to set specific credentials:
 
-    rclone gui --user admin --pass secret
+    rclonex gui --user admin --pass secret
 
 Use --no-auth to disable authentication entirely:
 
-    rclone gui --no-auth
+    rclonex gui --no-auth
 
 For more help see [the GUI docs](/gui/).
 `,

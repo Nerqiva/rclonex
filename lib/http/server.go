@@ -58,16 +58,16 @@ headers. Use the format ` + "`Header-Name: value`" + `.
 ` + "`--{{ .Prefix }}allow-origin`" + ` enables cross-origin (CORS) requests from browsers
 by setting the ` + "`Access-Control-Allow-Origin`" + ` header on every response to the
 origin given, e.g. ` + "`--{{ .Prefix }}allow-origin https://app.example.com`" + `. Browser
-CORS preflight OPTIONS requests are answered by rclone without needing
+CORS preflight OPTIONS requests are answered by rclonex without needing
 authentication as browsers never send credentials with them. Setting this
 to ` + "`*`" + ` allows any origin which is a security risk on an authenticated server.
 
-` + "`--{{ .Prefix }}baseurl`" + ` controls the URL prefix that rclone serves from.  By default
-rclone will serve from the root.  If you used ` + "`--{{ .Prefix }}baseurl \"/rclone\"`" + ` then
-rclone would serve from a URL starting with "/rclone/".  This is
-useful if you wish to proxy rclone serve.  Rclone automatically
-inserts leading and trailing "/" on ` + "`--{{ .Prefix }}baseurl`" + `, so ` + "`--{{ .Prefix }}baseurl \"rclone\"`" + `,
-` + "`--{{ .Prefix }}baseurl \"/rclone\"` and `--{{ .Prefix }}baseurl \"/rclone/\"`" + ` are all treated
+` + "`--{{ .Prefix }}baseurl`" + ` controls the URL prefix that rclonex serves from.  By default
+rclonex will serve from the root.  If you used ` + "`--{{ .Prefix }}baseurl \"/rclonex\"`" + ` then
+rclonex would serve from a URL starting with "/rclonex/".  This is
+useful if you wish to proxy rclonex serve.  Rclonex automatically
+inserts leading and trailing "/" on ` + "`--{{ .Prefix }}baseurl`" + `, so ` + "`--{{ .Prefix }}baseurl \"rclonex\"`" + `,
+` + "`--{{ .Prefix }}baseurl \"/rclonex\"` and `--{{ .Prefix }}baseurl \"/rclonex/\"`" + ` are all treated
 identically.
 
 ` + "`--{{ .Prefix }}disable-zip`" + ` may be set to disable the zipping download option.
@@ -102,21 +102,21 @@ values are "tls1.0", "tls1.1", "tls1.2" and "tls1.3" (default "tls1.0").
 
 ### Socket activation
 
-Instead of the listening addresses specified above, rclone will listen to all
+Instead of the listening addresses specified above, rclonex will listen to all
 FDs passed by the service manager, if any (and ignore any arguments passed
 by ` + "`--{{ .Prefix }}addr`" + `).
 
-This allows rclone to be a socket-activated service.
+This allows rclonex to be a socket-activated service.
 It can be configured with .socket and .service unit files as described in
 <https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html>.
 
 Socket activation can be tested ad-hoc with the ` + "`systemd-socket-activate`" + `command
 
 ` + "```console" + `
-systemd-socket-activate -l 8000 -- rclone serve
+systemd-socket-activate -l 8000 -- rclonex serve
 ` + "```" + `
 
-This will socket-activate rclone on the first connection to port 8000 over TCP.
+This will socket-activate rclonex on the first connection to port 8000 over TCP.
 
 `
 	tmpl, err := template.New("server help").Parse(help)

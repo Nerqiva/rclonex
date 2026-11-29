@@ -229,7 +229,7 @@ type archiveSetReader struct{ *windowedReader }
 
 func (r *archiveSetReader) Close() error { return nil }
 
-// remoteFS exposes an rclone Fs as an io/fs.FS so rardecode can open archive
+// remoteFS exposes an rclonex Fs as an io/fs.FS so rardecode can open archive
 // volumes by name. Missing volumes are reported as iofs.ErrNotExist so the
 // decoder can detect the end of a set.
 type remoteFS struct {

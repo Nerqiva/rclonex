@@ -74,7 +74,7 @@ var commandDefinition = &cobra.Command{
 For example
 
 ` + "```text" + `
-$ rclone tree remote:path
+$ rclonex tree remote:path
 /
 ├── file1
 ├── file2
@@ -92,7 +92,7 @@ You can use any of the filtering options with the tree command (e.g.
 The tree command has many options for controlling the listing which
 are compatible with the tree command, for example you can include file
 sizes with ` + "`--size`" + `.  Note that not all of them have
-short options as they conflict with rclone's short options.
+short options as they conflict with rclonex's short options.
 
 For a more interactive navigation of the remote see the
 [ncdu](/commands/rclone_ncdu/) command.`,

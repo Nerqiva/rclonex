@@ -1,46 +1,40 @@
 ---
 title: "Install"
-description: "Rclone Installation"
+description: "Rclonex Installation"
 ---
 
 # Install
 
-Rclone is a Go program and comes as a single binary file.
+Rclonex is a Go program and comes as a single binary file.
 
 ## Quickstart
 
 - [Download](/downloads/) the relevant binary.
-- Extract the `rclone` executable, `rclone.exe` on Windows, from the archive.
-- Run `rclone config` to setup. See [rclone config docs](/docs/) for more details.
+- Extract the `rclonex` executable, `rclonex.exe` on Windows, from the archive.
+- Run `rclonex config` to setup. See [rclonex config docs](/docs/) for more details.
 - Optionally configure [automatic execution](#autostart).
 
 See below for some expanded Linux / macOS / Windows instructions.
 
-See the [usage](/docs/) docs for how to use rclone, or
-run `rclone -h`.
+See the [usage](/docs/) docs for how to use rclonex, or
+run `rclonex -h`.
 
-Already installed rclone can be easily updated to the latest version
-using the [rclone selfupdate](/commands/rclone_selfupdate/) command.
+Already installed rclonex can be easily updated to the latest version
+using the [rclonex selfupdate](/commands/rclone_selfupdate/) command.
 
 See [the release signing docs](/release_signing/) for how to verify
 signatures on the release.
 
 ## Script installation
 
-To install rclone on Linux/macOS/BSD systems, run:
+To install rclonex on Linux/macOS/BSD systems, run:
 
 ```console
-sudo -v ; curl https://rclone.org/install.sh | sudo bash
+curl -fsSL https://github.com/Nerqiva/rclonex/releases/latest/download/install.sh | sudo bash
 ```
 
-For beta installation, run:
-
-```console
-sudo -v ; curl https://rclone.org/install.sh | sudo bash -s beta
-```
-
-Note that this script checks the version of rclone installed first and
-won't re-download if not needed.
+The script installs the newest rclonex pre-release. It checks the version of
+rclonex installed first and won't re-download if not needed.
 
 ## Termux (Android) {#termux}
 
@@ -65,34 +59,22 @@ rclonex config
 
 ### Precompiled binary {#linux-precompiled}
 
-Fetch and unpack
+Download the archive for your platform from the [rclonex releases page](https://github.com/Nerqiva/rclonex/releases) and unpack it
 
 ```console
-curl -O https://downloads.rclone.org/rclone-current-linux-amd64.zip
-unzip rclone-current-linux-amd64.zip
-cd rclone-*-linux-amd64
+tar -xzf rclonex_linux_amd64.tar.gz
 ```
 
-Copy binary file
+Copy the binary and its bundled libraries
 
 ```console
-sudo cp rclone /usr/bin/
-sudo chown root:root /usr/bin/rclone
-sudo chmod 755 /usr/bin/rclone
+sudo install -m 0755 rclonex libc7zip.so 7z.so /usr/local/bin/
 ```
 
-Install manpage
+Run `rclonex config` to setup. See [rclonex config docs](/docs/) for more details.
 
 ```console
-sudo mkdir -p /usr/local/share/man/man1
-sudo cp rclone.1 /usr/local/share/man/man1/
-sudo mandb
-```
-
-Run `rclone config` to setup. See [rclone config docs](/docs/) for more details.
-
-```console
-rclone config
+rclonex config
 ```
 
 ## macOS installation {#macos}
@@ -133,77 +115,62 @@ More information on [macports.org](https://ports.macports.org/port/rclone/).
 To avoid problems with macOS gatekeeper enforcing the binary to be signed and
 notarized it is enough to download with `curl`.
 
-Download the latest version of rclone.
+Download the macOS archive for your platform from the [rclonex releases page](https://github.com/Nerqiva/rclonex/releases) and unpack it.
 
 ```console
-cd && curl -O https://downloads.rclone.org/rclone-current-osx-amd64.zip
+cd && tar -xzf rclonex_darwin_amd64.tar.gz
 ```
 
-Unzip the download and cd to the extracted folder.
+Move rclonex to your $PATH. You will be prompted for your password.
 
 ```console
-unzip -a rclone-current-osx-amd64.zip && cd rclone-*-osx-amd64
+sudo install -m 0755 rclonex /usr/local/bin/rclonex
 ```
 
-Move rclone to your $PATH. You will be prompted for your password.
+Run `rclonex config` to setup. See [rclonex config docs](/docs/) for more details.
 
 ```console
-sudo mkdir -p /usr/local/bin
-sudo mv rclone /usr/local/bin/
-```
-
-(the `mkdir` command is safe to run, even if the directory already exists).
-
-Remove the leftover files.
-
-```console
-cd .. && rm -rf rclone-*-osx-amd64 rclone-current-osx-amd64.zip
-```
-
-Run `rclone config` to setup. See [rclone config docs](/docs/) for more details.
-
-```console
-rclone config
+rclonex config
 ```
 
 ### Precompiled binary, using a web browser  {#macos-precompiled-web}
 
 When downloading a binary with a web browser, the browser will set the macOS
 gatekeeper quarantine attribute. Starting from Catalina, when attempting to run
-`rclone`, a pop-up will appear saying:
+`rclonex`, a pop-up will appear saying:
 
 ```text
-"rclone" cannot be opened because the developer cannot be verified.
+"rclonex" cannot be opened because the developer cannot be verified.
 macOS cannot verify that this app is free from malware.
 ```
 
 The simplest fix is to run
 
 ```console
-xattr -d com.apple.quarantine rclone
+xattr -d com.apple.quarantine rclonex
 ```
 
 ## Windows installation {#windows}
 
 ### Precompiled binary {#windows-precompiled}
 
-Fetch the correct binary for your processor type by clicking on these
-links. If not sure, use the first link.
+Fetch the archive for your processor type from the
+[rclonex releases page](https://github.com/Nerqiva/rclonex/releases). If not
+sure, use the 64 Bit link.
 
-- [Intel/AMD - 64 Bit](https://downloads.rclone.org/rclone-current-windows-amd64.zip)
-- [Intel/AMD - 32 Bit](https://downloads.rclone.org/rclone-current-windows-386.zip)
-- [ARM - 64 Bit](https://downloads.rclone.org/rclone-current-windows-arm64.zip)
+- [Intel/AMD - 64 Bit](https://github.com/Nerqiva/rclonex/releases/latest/download/rclonex_windows_amd64.zip)
+- [ARM - 64 Bit](https://github.com/Nerqiva/rclonex/releases/latest/download/rclonex_windows_arm64.zip)
 
-Open this file in the Explorer and extract `rclone.exe`. Rclone is a
+Open this file in the Explorer and extract `rclonex.exe`. Rclonex is a
 portable executable so you can place it wherever is convenient.
 
-Open a CMD window (or powershell) and run the binary. Note that rclone
+Open a CMD window (or powershell) and run the binary. Note that rclonex
 does not launch a GUI by default, it runs in the CMD Window.
 
-- Run `rclone.exe config` to setup. See [rclone config docs](/docs/) for more details.
+- Run `rclonex.exe config` to setup. See [rclonex config docs](/docs/) for more details.
 - Optionally configure [automatic execution](#autostart).
 
-If you are planning to use the [rclone mount](/commands/rclone_mount/)
+If you are planning to use the [rclonex mount](/commands/rclone_mount/)
 feature then you will need to install the third party utility
 [WinFsp](https://winfsp.dev/) also.
 
@@ -532,9 +499,9 @@ Instructions
 
 ## Portable installation {#portable}
 
-As mentioned [above](https://rclone.org/install/#quickstart), rclone is single
-executable (`rclone`, or `rclone.exe` on Windows) that you can download as a
-zip archive and extract into a location of your choosing. When executing different
+As mentioned [above](#quickstart), rclonex is a single
+executable (`rclonex`, or `rclonex.exe` on Windows) that you can download as an
+archive and extract into a location of your choosing. When executing different
 commands, it may create files in different locations, such as a configuration file
 and various temporary files. By default the locations for these are according to
 your operating system, e.g. configuration file in your user profile directory and
@@ -542,7 +509,7 @@ temporary files in the standard temporary directory, but you can customize all o
 them, e.g. to make a completely self-contained, portable installation.
 
 Run the [config paths](/commands/rclone_config_paths/) command to see
-the locations that rclone will use.
+the locations that rclonex will use.
 
 To override them set the corresponding options (as command-line arguments, or as
 [environment variables](https://rclone.org/docs/#environment-variables)):
@@ -553,14 +520,14 @@ To override them set the corresponding options (as command-line arguments, or as
 
 ## Autostart
 
-After installing and configuring rclone, as described above, you are ready to use
-rclone as an interactive command line utility. If your goal is to perform *periodic*
+After installing and configuring rclonex, as described above, you are ready to use
+rclonex as an interactive command line utility. If your goal is to perform *periodic*
 operations, such as a regular [sync](https://rclone.org/commands/rclone_sync/), you
-will probably want to configure your rclone command in your operating system's
+will probably want to configure your rclonex command in your operating system's
 scheduler. If you need to expose *service*-like features, such as
 [remote control](https://rclone.org/rc/), [GUI](https://rclone.org/gui/),
 [serve](https://rclone.org/commands/rclone_serve/) or [mount](https://rclone.org/commands/rclone_mount/),
-you will often want an rclone command always running in the background, and
+you will often want an rclonex command always running in the background, and
 configuring it to run in a service infrastructure may be a better option. Below
 are some alternatives on how to achieve this on different operating systems.
 
@@ -577,19 +544,19 @@ The most relevant alternatives for autostart on Windows are:
 
 #### Running in background
 
-Rclone is a console application, so if not starting from an existing Command Prompt,
-e.g. when starting rclone.exe from a shortcut, it will open a Command Prompt window.
-When configuring rclone to run from task scheduler and windows service you are able
+Rclonex is a console application, so if not starting from an existing Command Prompt,
+e.g. when starting rclonex.exe from a shortcut, it will open a Command Prompt window.
+When configuring rclonex to run from task scheduler and windows service you are able
 to set it to run hidden in background. From rclone version 1.54 you can also make
 it run hidden from anywhere by adding option `--no-console` (it may still flash
-briefly when the program starts). Since rclone normally writes information and any
+briefly when the program starts). Since rclonex normally writes information and any
 error messages to the console, you must redirect this to a file to be able to see
-it. Rclone has a built-in option `--log-file` for that.
+it. Rclonex has a built-in option `--log-file` for that.
 
 Example command to run a sync in background:
 
 ```bat
-c:\rclone\rclone.exe sync c:\files remote:/files --no-console --log-file c:\rclone\logs\sync_files.txt
+c:\rclonex\rclonex.exe sync c:\files remote:/files --no-console --log-file c:\rclonex\logs\sync_files.txt
 ```
 
 #### User account
@@ -600,10 +567,10 @@ the account that was elevated as Administrator. By running the mount command as 
 built-in `SYSTEM` user account, it will create drives accessible for everyone on
 the system. Both scheduled task and Windows service can be used to achieve this.
 
-NOTE: Remember that when rclone runs as the `SYSTEM` user, the user profile
-that it sees will not be yours. This means that if you normally run rclone with
+NOTE: Remember that when rclonex runs as the `SYSTEM` user, the user profile
+that it sees will not be yours. This means that if you normally run rclonex with
 configuration file in the default location, to be able to use the same configuration
-when running as the system user you must explicitly tell rclone where to find
+when running as the system user you must explicitly tell rclonex where to find
 it with the [`--config`](https://rclone.org/docs/#config-string) option,
 or else it will look in the system users profile path (`C:\Windows\System32\config\systemprofile`).
 To test your command manually from a Command Prompt, you can run it with
@@ -613,15 +580,15 @@ execute commands as the `SYSTEM` user.
 
 #### Start from Startup folder
 
-To quickly execute an rclone command you can simply create a standard
-Windows Explorer shortcut for the complete rclone command you want to run. If you
+To quickly execute an rclonex command you can simply create a standard
+Windows Explorer shortcut for the complete rclonex command you want to run. If you
 store this shortcut in the special "Startup" start-menu folder, Windows will
 automatically run it at login. To open this folder in Windows Explorer,
 enter path `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`,
 or `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp` if you want
 the command to start for *every* user that logs in.
 
-This is the easiest approach to autostarting of rclone, but it offers no
+This is the easiest approach to autostarting of rclonex, but it offers no
 functionality to set it to run as different user, or to set conditions or
 actions on certain events. Setting up a scheduled task as described below
 will often give you better results.
@@ -629,7 +596,7 @@ will often give you better results.
 #### Start from Task Scheduler
 
 Task Scheduler is an administrative tool built into Windows, and it can be used to
-configure rclone to be started automatically in a highly configurable way, e.g.
+configure rclonex to be started automatically in a highly configurable way, e.g.
 periodically on a schedule, on user log on, or at system startup. It can run
 be configured to run as the current user, or for a mount command that needs to
 be available to all users it can run as the `SYSTEM` user.
@@ -637,12 +604,12 @@ For technical information, see [Task Scheduler for developers](https://docs.micr
 
 #### Run as service
 
-For running rclone at system startup, you can create a Windows service that executes
-your rclone command, as an alternative to scheduled task configured to run at startup.
+For running rclonex at system startup, you can create a Windows service that executes
+your rclonex command, as an alternative to scheduled task configured to run at startup.
 
 ##### Mount command built-in service integration
 
-For mount commands, rclone has a built-in Windows service integration via the
+For mount commands, rclonex has a built-in Windows service integration via the
 third-party WinFsp library it uses. Registering as a regular Windows service
 easy, as you just have to execute the built-in PowerShell command `New-Service`
 (requires administrative privileges).
@@ -652,11 +619,11 @@ some `remote:/files` as drive letter `X:`, for *all* users (service will be
 running as the local system account):
 
 ```powershell
-New-Service -Name Rclone -BinaryPathName 'c:\rclone\rclone.exe mount remote:/files X: --config c:\rclone\config\rclone.conf --log-file c:\rclone\logs\mount.txt'
+New-Service -Name Rclonex -BinaryPathName 'c:\rclonex\rclonex.exe mount remote:/files X: --config c:\rclonex\config\rclone.conf --log-file c:\rclonex\logs\mount.txt'
 ```
 
 The [WinFsp service infrastructure](https://github.com/billziss-gh/winfsp/wiki/WinFsp-Service-Architecture)
-supports incorporating services for file system implementations, such as rclone,
+supports incorporating services for file system implementations, such as rclonex,
 into its own launcher service, as kind of "child services". This has the additional
 advantage that it also implements a network provider that integrates into
 Windows standard methods for managing network drives. This is currently not
@@ -665,7 +632,7 @@ it should be possible through path rewriting as described in [#3340](https://git
 
 ##### Third-party service integration
 
-To Windows service running any rclone command, the excellent third-party utility
+To Windows service running any rclonex command, the excellent third-party utility
 [NSSM](http://nssm.cc), the "Non-Sucking Service Manager", can be used.
 It includes some advanced features such as adjusting process priority, defining
 process environment variables, redirect to file anything written to stdout, and
@@ -687,10 +654,10 @@ this in the configuration file (via the "onfailure" parameter).
 
 #### Start as a service
 
-To always run rclone in background, relevant for mount commands etc,
-you can use systemd to set up rclone as a system or user service. Running as a
+To always run rclonex in background, relevant for mount commands etc,
+you can use systemd to set up rclonex as a system or user service. Running as a
 system service ensures that it is run at startup even if the user it is running as
-has no active session. Running rclone as a user service ensures that it only
+has no active session. Running rclonex as a user service ensures that it only
 starts after the configured user has logged into the system.
 
 #### Run periodically from cron

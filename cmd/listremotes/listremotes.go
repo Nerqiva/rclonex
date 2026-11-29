@@ -179,7 +179,7 @@ the source (file or environment).
 
 Result can be filtered by a filter argument which applies to all attributes,
 and/or filter flags specific for each attribute. The values must be specified
-according to regular rclone filtering pattern syntax.
+according to regular rclonex filtering pattern syntax.
 
 By default filtering uses non-anchored matching, so ` + "`--type box`" + ` also
 matches ` + "`dropbox`" + `. Use ` + "`--exact`" + ` to match complete values only.`,

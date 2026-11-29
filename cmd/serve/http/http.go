@@ -202,7 +202,7 @@ func newServer(ctx context.Context, f fs.Fs, opt *Options, vfsOpt *vfscommon.Opt
 		s.provider.HoldVFS,
 		middleware.Compress(5),
 		middleware.SetHeader("Accept-Ranges", "bytes"),
-		middleware.SetHeader("Server", "rclone/"+fs.Version),
+		middleware.SetHeader("Server", "rclonex/"+fs.Version),
 	)
 	router.Get("/favicon.ico", s.serveFavicon)
 	router.Get("/*", s.handler)
@@ -232,7 +232,7 @@ func (s *HTTP) Shutdown() error {
 }
 
 // serveFavicon serves the remote's favicon.ico if it exists, otherwise
-// the rclone favicon
+// the rclonex favicon
 func (s *HTTP) serveFavicon(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	VFS, err := s.getVFS(ctx)
@@ -244,7 +244,7 @@ func (s *HTTP) serveFavicon(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// Serve the embedded rclone favicon
+	// Serve the embedded rclonex favicon
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "max-age=86400")
 	if _, err := w.Write(faviconData); err != nil {

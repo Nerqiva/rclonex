@@ -14,12 +14,12 @@ func init() {
 var Command = &cobra.Command{
 	Use:   "test <subcommand>",
 	Short: `Run a test command`,
-	Long: `Rclone test is used to run test commands.
+	Long: `Rclonex test is used to run test commands.
 
 Select which test command you want with the subcommand, eg
 
 ` + "```console" + `
-rclone test memory remote:
+rclonex test memory remote:
 ` + "```" + `
 
 Each subcommand has its own options which you can see in their help.

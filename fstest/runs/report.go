@@ -29,12 +29,12 @@ type Report struct {
 	Failed    Runs          // failed runs
 	Passed    Runs          // passed runs
 	Runs      []ReportRun   // runs to report
-	Version   string        // rclone version
+	Version   string        // rclonex version
 	Previous  string        // previous test name if known
 	IndexHTML string        // path to the index.html file
 	URL       string        // online version
-	Branch    string        // rclone branch
-	Commit    string        // rclone commit
+	Branch    string        // rclonex branch
+	Commit    string        // rclonex commit
 	GOOS      string        // Go OS
 	GOARCH    string        // Go Arch
 	GoVersion string        // Go Version
@@ -291,7 +291,7 @@ func (r *Report) EmailHTML(Opt RunOpt) {
 		return
 	}
 	fs.Logf(nil, "Sending email summary to %q", Opt.EmailReport)
-	cmdLine := []string{"mail", "-a", "Content-Type: text/html", Opt.EmailReport, "-s", "rclone integration tests: " + r.Title()}
+	cmdLine := []string{"mail", "-a", "Content-Type: text/html", Opt.EmailReport, "-s", "rclonex integration tests: " + r.Title()}
 	cmd := exec.Command(cmdLine[0], cmdLine[1:]...)
 	in, err := os.Open(r.IndexHTML)
 	if err != nil {

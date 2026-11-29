@@ -1,4 +1,4 @@
-// Package s3 implements a fake s3 server for rclone
+// Package s3 implements a fake s3 server for rclonex
 package s3
 
 import (

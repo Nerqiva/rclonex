@@ -1,17 +1,17 @@
 name: Feature request
-description: Suggest a new feature or enhancement for rclone
+description: Suggest a new feature or enhancement for rclonex
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        So you've got an idea to improve rclone? We love that - we've already
+        So you've got an idea to improve rclonex? We love that - we've already
         incorporated hundreds of ideas from contributors!
 
         Please **search first**: your idea may already exist in the latest
         [beta or stable](https://rclone.org/commands/rclone_selfupdate/), or already
         be requested. It is often worth [discussing on the forum](https://forum.rclone.org/)
-        to refine the idea or checking to see if rclone can do it already before filing it here.
+        to refine the idea or checking to see if rclonex can do it already before filing it here.
   - type: checkboxes
     id: acknowledgements
     attributes:
@@ -32,10 +32,10 @@ body:
   - type: textarea
     id: version
     attributes:
-      label: rclone version
-      description: The full output of `rclone version`, not just the version number.
+      label: rclonex version
+      description: The full output of `rclonex version`, not just the version number.
       placeholder: |
-        rclone v1.75.0
+        rclonex v2026.11.29.1-alpha
         - os/version: ubuntu 24.04 (64 bit)
         - os/kernel: 6.8.0-111-generic (x86_64)
         - os/type: linux
@@ -55,7 +55,7 @@ body:
   - type: textarea
     id: solution
     attributes:
-      label: How do you think rclone should be changed to solve that?
+      label: How do you think rclonex should be changed to solve that?
     validations:
       required: true
   - type: checkboxes

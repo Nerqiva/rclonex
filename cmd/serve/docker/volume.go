@@ -124,7 +124,7 @@ func (vol *Volume) prepareState() {
 func (vol *Volume) restoreState(ctx context.Context, drv *Driver) error {
 	vol.drv = drv
 	// Re-derive the mountpoint from the base directory and name rather
-	// than trusting the persisted path, which an older rclone or a
+	// than trusting the persisted path, which an older rclonex or a
 	// tampered state file could have left pointing outside the base
 	// directory.
 	path, confined := volumeMountPath(drv.root, vol.Name)

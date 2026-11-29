@@ -29,7 +29,7 @@ you supply the ` + "`--leave-root`" + ` flag.
 Use command [rmdir](/commands/rclone_rmdir/) to delete just the empty
 directory given by path, not recurse.
 
-This is useful for tidying up remotes that rclone has left a lot of
+This is useful for tidying up remotes that rclonex has left a lot of
 empty directories in. For example the [delete](/commands/rclone_delete/)
 command will delete files but leave the directory structure (unless
 used with option ` + "`--rmdirs`" + `).

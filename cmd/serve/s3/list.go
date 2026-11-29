@@ -15,7 +15,7 @@ import (
 
 // legacyMultipartUploadPrefix marked the temporary objects of in-progress
 // multipart uploads before the tempObjectPrefix namespace was reserved
-// (rclone v1.75); leftovers from an older server are still hidden.
+// (rclonex v1.75); leftovers from an older server are still hidden.
 const legacyMultipartUploadPrefix = ".rclone_multipart_upload_"
 
 // errPageFull is returned by the listing walk once the page has been filled

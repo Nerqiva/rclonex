@@ -28,7 +28,7 @@ type configDefinition struct {
 }
 
 const (
-	defaultRclonePrefix = "git-annex-rclone"
+	defaultRclonePrefix = "git-annex-rclonex"
 	defaultRcloneLayout = "nodir"
 )
 
@@ -36,14 +36,14 @@ var requiredConfigs = []configDefinition{
 	{
 		id:    configRemoteName,
 		names: []string{"rcloneremotename", "target"},
-		description: "Name of the rclone remote to use. " +
-			"Must match a remote known to rclone. " +
-			"(Note that rclone remotes are a distinct concept from git-annex remotes.)",
+		description: "Name of the rclonex remote to use. " +
+			"Must match a remote known to rclonex. " +
+			"(Note that rclonex remotes are a distinct concept from git-annex remotes.)",
 	},
 	{
 		id:    configPrefix,
 		names: []string{"rcloneprefix", "prefix"},
-		description: "Directory where rclone will write git-annex content. " +
+		description: "Directory where rclonex will write git-annex content. " +
 			fmt.Sprintf("If not specified, defaults to %q. ", defaultRclonePrefix) +
 			"This directory will be created on init if it does not exist.",
 		defaultValue: defaultRclonePrefix,
@@ -51,7 +51,7 @@ var requiredConfigs = []configDefinition{
 	{
 		id:    configLayout,
 		names: []string{"rclonelayout", "rclone_layout"},
-		description: "Defines where, within the rcloneprefix directory, rclone will write git-annex content. " +
+		description: "Defines where, within the rcloneprefix directory, rclonex will write git-annex content. " +
 			fmt.Sprintf("Must be one of %v. ", allLayoutModes()) +
 			fmt.Sprintf("If empty, defaults to %q.", defaultRcloneLayout),
 		defaultValue: defaultRcloneLayout,

@@ -87,10 +87,10 @@ var logReplacements = []string{
 	`^(<[1-9]>)(INFO  |ERROR |NOTICE|DEBUG ):(.*)$`, "$2:$3",
 	// skip log prefixes
 	`^\d+/\d\d/\d\d \d\d:\d\d:\d\d(?:\.\d{6})? `, "",
-	// ignore rclone info messages
+	// ignore rclonex info messages
 	`^INFO  : .*?: (Deleted|Copied |Moved |Updated ).*$`, dropMe,
 	`^NOTICE: .*?: Replacing invalid UTF-8 characters in "[^"]*"$`, dropMe,
-	// ignore rclone debug messages
+	// ignore rclonex debug messages
 	`^DEBUG : .*$`, dropMe,
 	// ignore SFTP host key messages
 	`^NOTICE: .*?No host key validation is being performed.*$`, dropMe,
@@ -135,7 +135,7 @@ var dryrunReplacements = []string{
 	`$1 copy (or update modification time) $3`,
 }
 
-// Some groups of log lines may appear unordered because rclone applies
+// Some groups of log lines may appear unordered because rclonex applies
 // many operations in parallel to boost performance.
 var logHoppers = []string{
 	// Test case `dry-run` produced log mismatches due to non-deterministic
@@ -148,7 +148,7 @@ var logHoppers = []string{
 	`(?:INFO  |NOTICE): - Path[12] +File (?:was deleted|is new|is newer|is OLDER) +- .*`,
 
 	// Test case `check-access-filters` detected listing miscompares due
-	// to indeterminate order of rclone operations in presence of multiple
+	// to indeterminate order of rclonex operations in presence of multiple
 	// subdirectories. The order inconsistency initially showed up in the
 	// listings and triggered reordering of log messages, but the actual
 	// files will in fact match.
@@ -890,7 +890,7 @@ func (b *bisyncTest) runTestStep(ctx context.Context, line string) (err error) {
 					}
 					fs.Debugf(nil, "Attempting to move %s to %s", oldName.Root(), new)
 					// Create random name to temporarily move dir to
-					tmpDirName := strings.TrimSuffix(new, slash) + "-rclone-move-" + random.String(8)
+					tmpDirName := strings.TrimSuffix(new, slash) + "-rclonex-move-" + random.String(8)
 					var tmpDirFs fs.Fs
 					tmpDirFs, err = cache.Get(ctx, tmpDirName)
 					if err != nil {
@@ -983,7 +983,7 @@ func splitLine(line string) (args []string) {
 		b = regexChar.ReplaceAllFunc(b, func(b []byte) []byte {
 			c, _ := strconv.ParseUint(string(b[5:7]), 16, 8)
 			if c <= 0x1f || c == 0x7f {
-				// control characters are spelled with their glyph in rclone names
+				// control characters are spelled with their glyph in rclonex names
 				return []byte(encoder.Standard.Encode(string(rune(c))))
 			}
 			return []byte{byte(c)}
@@ -1462,7 +1462,7 @@ func (b *bisyncTest) copyFile(ctx context.Context, src, dst, asName string) (err
 	return operations.CopyFile(fctx, fdst, fsrc, dstFile, srcFile)
 }
 
-// listSubdirs is equivalent to `rclone lsf -R [--dirs-only]`
+// listSubdirs is equivalent to `rclonex lsf -R [--dirs-only]`
 func (b *bisyncTest) listSubdirs(ctx context.Context, remote string, DirsOnly bool) error {
 	f, err := cache.Get(ctx, remote)
 	if err != nil {
@@ -1523,7 +1523,7 @@ func deleteFiles(ctx context.Context, f fs.Fs, glob string) error {
 
 // touchFiles sets modification time on a group of files.
 // Returns names of touched files and/or error.
-// Note: `rclone touch` can touch only single file, doesn't support filters.
+// Note: `rclonex touch` can touch only single file, doesn't support filters.
 func touchFiles(ctx context.Context, dateStr string, f fs.Fs, dir, glob string) ([]string, error) {
 	files := []string{}
 	if f.Precision() == fs.ModTimeNotSupported {

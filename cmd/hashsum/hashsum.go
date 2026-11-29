@@ -104,13 +104,13 @@ as a relative path).
 Run without a hash to see the list of all supported hashes, e.g.
 
 ` + "```console" + `
-$ rclone hashsum
+$ rclonex hashsum
 ` + hash.HelpString(0) + "```" + `
 
 Then
 
 ` + "```console" + `
-rclone hashsum MD5 remote:path
+rclonex hashsum MD5 remote:path
 ` + "```" + `
 
 Note that hash names are case insensitive and values are output in lower case.`,

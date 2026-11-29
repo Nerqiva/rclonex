@@ -1,14 +1,14 @@
 ---
-title: "Rclone downloads"
-description: "Download rclone binaries for your OS."
+title: "Rclonex downloads"
+description: "Download rclonex binaries for your OS."
 type: page
 ---
 
 # Downloads
 
-Rclone is single executable (`rclone`, or `rclone.exe` on Windows) that you can
-simply download as a zip archive and extract into a location of your choosing.
-See the [install](https://rclone.org/install/) documentation for more details.
+Rclonex is a single executable (`rclonex`, or `rclonex.exe` on Windows) that you can
+simply download as an archive and extract into a location of your choosing.
+See the [install](/install/) documentation for more details.
 
 ## Release {{% version %}} OS requirements {#osrequirements}
 
@@ -20,7 +20,7 @@ See the [install](https://rclone.org/install/) documentation for more details.
 | FreeBSD | 12.2 |
 | OpenBSD | 6.9 |
 
-These requirements come from the Go version that rclone is compiled with and are
+These requirements come from the Go version that rclonex is compiled with and are
 simplified from [minimum requirements](https://go.dev/wiki/MinimumRequirements)
 and other [platform specific information](https://go.dev/wiki/#platform-specific-information)
 in the Go Wiki.
@@ -39,32 +39,24 @@ in the Go Wiki.
 | MIPS - Little Endian | - | - | {{< download linux mipsle >}} | {{< download linux mipsle deb >}} | {{< download linux mipsle rpm >}} | - | - | - | - | - |
 
 <!-- markdownlint-disable-next-line no-bare-urls line-length -->
-You can also find a [mirror of the downloads on GitHub](https://github.com/rclone/rclone/releases/tag/{{< version >}}).
+You can also find all [rclonex releases on GitHub](https://github.com/Nerqiva/rclonex/releases).
 
 <!-- markdownlint-disable-next-line no-bare-urls -->
-See also [Android builds](https://beta.rclone.org/{{% version %}}/testbuilds/).
-These are built as part of the official release, but haven't been
-adopted as first class builds yet.
+See also the [rclonex releases page](https://github.com/Nerqiva/rclonex/releases) for Termux (Android aarch64) builds.
 
 See [the release signing docs](/release_signing/) for how to verify
 signatures on the release.
 
 ## Script download and install
 
-To install rclone on Linux/macOS/BSD systems, run:
+To install rclonex on Linux/macOS/BSD systems, run:
 
 ```console
-sudo -v ; curl https://rclone.org/install.sh | sudo bash
+curl -fsSL https://github.com/Nerqiva/rclonex/releases/latest/download/install.sh | sudo bash
 ```
 
-For beta installation, run:
-
-```console
-sudo -v ; curl https://rclone.org/install.sh | sudo bash -s beta
-```
-
-Note that this script checks the version of rclone installed first and
-won't re-download if not needed.
+The script installs the newest rclonex pre-release. It checks the version of
+rclonex installed first and won't re-download if not needed.
 
 ## Beta releases
 
@@ -129,7 +121,7 @@ script) from a URL which doesn't change then you can use these links.
 
 ## Older Downloads
 
-Older downloads can be found at <https://downloads.rclone.org/>
+All rclonex releases, including older ones, are on the [rclonex releases page](https://github.com/Nerqiva/rclonex/releases).
 
 The latest `rclone` version working for:
 

@@ -36,10 +36,10 @@ like the [move](/commands/rclone_move/) command.
 So
 
 ` + "```console" + `
-rclone moveto src dst
+rclonex moveto src dst
 ` + "```" + `
 
-where src and dst are rclone paths, either remote:path or
+where src and dst are rclonex paths, either remote:path or
 /path/to/local or C:\windows\path\if\on\windows.
 
 This will:

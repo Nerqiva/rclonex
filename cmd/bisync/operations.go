@@ -317,7 +317,7 @@ func (b *bisyncRun) runLocked(octx context.Context) (err error) {
 			errTip += fmt.Sprintf(Color(terminal.CyanFg, "Path1: %s\n"), Color(terminal.HiBlueFg, b.listing1))
 			errTip += fmt.Sprintf(Color(terminal.CyanFg, "Path2: %s\n"), Color(terminal.HiBlueFg, b.listing2))
 			errTip += Color(terminal.MagentaFg, "Try running this command to inspect the work dir: \n")
-			errTip += fmt.Sprintf(Color(terminal.HiCyanFg, "rclone lsl \"%s\""), b.workDir)
+			errTip += fmt.Sprintf(Color(terminal.HiCyanFg, "rclonex lsl \"%s\""), b.workDir)
 
 			return errors.New("cannot find prior Path1 or Path2 listings, likely due to critical error on prior run \n" + errTip)
 		}

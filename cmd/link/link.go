@@ -30,10 +30,10 @@ var commandDefinition = &cobra.Command{
 	Long: `Create, retrieve or remove a public link to the given file or folder.
 
 ` + "```console" + `
-rclone link remote:path/to/file
-rclone link remote:path/to/folder/
-rclone link --unlink remote:path/to/folder/
-rclone link --expire 1d remote:path/to/file
+rclonex link remote:path/to/file
+rclonex link remote:path/to/folder/
+rclonex link --unlink remote:path/to/folder/
+rclonex link --expire 1d remote:path/to/file
 ` + "```" + `
 
 If you supply the --expire flag, it will set the expiration time

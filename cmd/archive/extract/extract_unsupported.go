@@ -3,5 +3,5 @@
 
 //go:build plan9
 
-// Package archive implements 'rclone archive extract'.
+// Package archive implements 'rclonex archive extract'.
 package extract

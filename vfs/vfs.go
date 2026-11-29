@@ -1,4 +1,4 @@
-// Package vfs provides a virtual filing system layer over rclone's
+// Package vfs provides a virtual filing system layer over rclonex's
 // native objects.
 //
 // It attempts to behave in a similar way to Go's filing system
@@ -715,7 +715,7 @@ func (vfs *VFS) Statfs() (total, used, free int64) {
 		}
 		if vfs.Opt.UsedIsSize {
 			var usedBySizeAlgorithm int64
-			// Algorithm from `rclone size`
+			// Algorithm from `rclonex size`
 			err = walk.ListR(ctx, vfs.f, "", true, -1, walk.ListObjects, func(entries fs.DirEntries) error {
 				entries.ForObject(func(o fs.Object) {
 					usedBySizeAlgorithm += o.Size()

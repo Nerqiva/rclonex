@@ -38,8 +38,8 @@ see the backend docs for definitions.
 You can discover what commands a backend implements by using
 
 ` + "```console" + `
-rclone backend help remote:
-rclone backend help <backendname>
+rclonex backend help remote:
+rclonex backend help <backendname>
 ` + "```" + `
 
 You can also discover information about the backend using (see
@@ -47,19 +47,19 @@ You can also discover information about the backend using (see
 for more info).
 
 ` + "```console" + `
-rclone backend features remote:
+rclonex backend features remote:
 ` + "```" + `
 
 Pass options to the backend command with -o. This should be key=value or key, e.g.:
 
 ` + "```console" + `
-rclone backend stats remote:path stats -o format=json -o long
+rclonex backend stats remote:path stats -o format=json -o long
 ` + "```" + `
 
 Pass arguments to the backend by placing them on the end of the line
 
 ` + "```console" + `
-rclone backend cleanup remote:path file1 file2 file3
+rclonex backend cleanup remote:path file1 file2 file3
 ` + "```" + `
 
 Note to run these commands on a running backend then see
@@ -159,7 +159,7 @@ func showHelp(fsInfo *fs.RegInfo) error {
 Run them with:
 
 `+"```console"+`
-rclone backend COMMAND remote:
+rclonex backend COMMAND remote:
 `+"```"+`
 
 The help below will explain what arguments each command takes.

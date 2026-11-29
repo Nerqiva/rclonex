@@ -1,6 +1,6 @@
-# Contributing to rclone
+# Contributing to rclonex
 
-This is a short guide on how to contribute things to rclone.
+This is a short guide on how to contribute things to rclonex.
 
 ## Reporting a bug
 
@@ -116,9 +116,9 @@ or [squash your commits](#squashing-your-commits).
 ## AI-assisted contributions
 
 You are welcome to use AI coding assistants (Claude Code, Codex, Cursor, Gemini
-CLI, and similar) to help write your contribution. Rclone has an
+CLI, and similar) to help write your contribution. Rclonex has an
 [AGENTS.md](AGENTS.md) file at the top of the repository describing the project's
-conventions; point your tool at it so the code it produces matches rclone's
+conventions; point your tool at it so the code it produces matches rclonex's
 style.
 
 However, the same standard applies to every pull request whether or not a tool

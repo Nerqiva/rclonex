@@ -1,6 +1,6 @@
 //go:build linux || (darwin && amd64)
 
-// Package mount2 implements a FUSE mounting system for rclone remotes.
+// Package mount2 implements a FUSE mounting system for rclonex remotes.
 package mount2
 
 import (
@@ -27,7 +27,7 @@ func mountOptions(fsys *FS, f fs.Fs, opt *mountlib.Options) (mountOpts *fuse.Mou
 	mountOpts = &fuse.MountOptions{
 		AllowOther:         fsys.opt.AllowOther,
 		FsName:             opt.DeviceName,
-		Name:               "rclone",
+		Name:               "rclonex",
 		DisableXAttrs:      true,
 		Debug:              fsys.opt.DebugFUSE,
 		MaxReadAhead:       int(fsys.opt.MaxReadAhead),

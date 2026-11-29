@@ -3,228 +3,237 @@
 package selfupdate
 
 import (
+	"archive/tar"
+	"archive/zip"
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
+	"strings"
+	"sync"
 	"testing"
-	"time"
 
+	versionCmd "github.com/rclone/rclone/cmd/version"
 	"github.com/rclone/rclone/fs"
 	_ "github.com/rclone/rclone/fstest" // needed to run under integration tests
-	"github.com/rclone/rclone/fstest/testy"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestGetVersion(t *testing.T) {
-	testy.SkipUnreliable(t)
-
-	ctx := context.Background()
-
-	// a beta version can only have "v" prepended
-	resultVer, _, err := GetVersion(ctx, true, "1.2.3.4")
-	assert.NoError(t, err)
-	assert.Equal(t, "v1.2.3.4", resultVer)
-
-	// but a stable version syntax should be checked
-	_, _, err = GetVersion(ctx, false, "1")
-	assert.Error(t, err)
-	_, _, err = GetVersion(ctx, false, "1.")
-	assert.Error(t, err)
-	_, _, err = GetVersion(ctx, false, "1.2.")
-	assert.Error(t, err)
-	_, _, err = GetVersion(ctx, false, "1.2.3.4")
-	assert.Error(t, err)
-
-	// incomplete stable version should have micro release added
-	resultVer, _, err = GetVersion(ctx, false, "1.52")
-	assert.NoError(t, err)
-	assert.Equal(t, "v1.52.3", resultVer)
+type apiAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
 }
 
-func TestLatestMicroRelease(t *testing.T) {
-	for _, test := range []struct {
-		name string
-		html string
-		want string
-	}{
-		{
-			name: "caddy",
-			html: `<a href="./v1.51.0/">v1.51.0/</a>
-<a href="./v1.52.0/">v1.52.0/</a>
-<a href="./v1.52.3/">v1.52.3/</a>
-<a href="./v1.53.0/">v1.53.0/</a>
-<a href="./v1.52-DEV/">v1.52-DEV/</a>
-<a href="./v1.52.3/rclone-v1.52.3-linux-amd64.zip">rclone</a>`,
-			want: "v1.52.3",
-		},
-		{
-			name: "no prefix",
-			html: `<a href="v1.51.0/">v1.51.0/</a>
-<a href="v1.52.0/">v1.52.0/</a>
-<a href="v1.52.3/">v1.52.3/</a>
-<a href="v1.53.0/">v1.53.0/</a>`,
-			want: "v1.52.3",
-		},
-		{
-			name: "other prefix",
-			html: `<a href="../v1.52.0/">v1.52.0/</a>
-<a href="https://example.com/v1.52.1/">v1.52.1/</a>
-<a href="v1.52.2/index.html">v1.52.2/</a>
-<a href="v1x52.3/">v1x52.3/</a>`,
-		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			got, err := latestMicroRelease([]byte(test.html), "v1.52")
-			if test.want == "" {
-				assert.Error(t, err)
+type apiRelease struct {
+	TagName     string     `json:"tag_name"`
+	PublishedAt string     `json:"published_at"`
+	Assets      []apiAsset `json:"assets"`
+}
+
+type releaseSpec struct {
+	tag   string
+	files map[string][]byte
+}
+
+func serveReleases(t *testing.T, specs ...releaseSpec) (*httptest.Server, func() []string) {
+	t.Helper()
+	var mu sync.Mutex
+	var requests []string
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests = append(requests, r.URL.Path)
+		mu.Unlock()
+		if r.URL.Path == "/releases" {
+			var releases []apiRelease
+			for _, spec := range specs {
+				release := apiRelease{TagName: spec.tag, PublishedAt: "2026-11-28T10:00:00Z"}
+				for name := range spec.files {
+					release.Assets = append(release.Assets, apiAsset{
+						Name:               name,
+						BrowserDownloadURL: server.URL + "/download/" + spec.tag + "/" + name,
+					})
+				}
+				releases = append(releases, release)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(releases); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+		for _, spec := range specs {
+			prefix := "/download/" + spec.tag + "/"
+			if !strings.HasPrefix(r.URL.Path, prefix) {
+				continue
+			}
+			if data, ok := spec.files[strings.TrimPrefix(r.URL.Path, prefix)]; ok {
+				_, _ = w.Write(data)
 				return
 			}
-			require.NoError(t, err)
-			assert.Equal(t, test.want, got)
-		})
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(server.Close)
+	oldURL := versionCmd.ReleasesAPIURL
+	versionCmd.ReleasesAPIURL = server.URL + "/releases"
+	t.Cleanup(func() { versionCmd.ReleasesAPIURL = oldURL })
+	return server, func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), requests...)
 	}
 }
 
-func TestInstallOnLinux(t *testing.T) {
-	testy.SkipUnreliable(t)
-	if runtime.GOOS != "linux" {
-		t.Skip("this is a Linux only test")
+func platformArchive(t *testing.T, binary []byte) (asset string, archive []byte) {
+	t.Helper()
+	var buf bytes.Buffer
+	if runtime.GOOS == "windows" {
+		asset = fmt.Sprintf("rclonex_windows_%s.zip", runtime.GOARCH)
+		zipWriter := zip.NewWriter(&buf)
+		entry, err := zipWriter.Create("rclonex.exe")
+		require.NoError(t, err)
+		_, err = entry.Write(binary)
+		require.NoError(t, err)
+		require.NoError(t, zipWriter.Close())
+		return asset, buf.Bytes()
 	}
+	asset = fmt.Sprintf("rclonex_%s_%s.tar.gz", runtime.GOOS, runtime.GOARCH)
+	gzWriter := gzip.NewWriter(&buf)
+	tarWriter := tar.NewWriter(gzWriter)
+	require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "rclonex", Mode: 0755, Size: int64(len(binary))}))
+	_, err := tarWriter.Write(binary)
+	require.NoError(t, err)
+	require.NoError(t, tarWriter.Close())
+	require.NoError(t, gzWriter.Close())
+	return asset, buf.Bytes()
+}
 
-	// Prepare for test
+func checksumsFor(files map[string][]byte) []byte {
+	var buf bytes.Buffer
+	for name, data := range files {
+		sum := sha256.Sum256(data)
+		fmt.Fprintf(&buf, "%s  %s\n", hex.EncodeToString(sum[:]), name)
+	}
+	return buf.Bytes()
+}
+
+func pinVersion(t *testing.T, version string) {
+	t.Helper()
+	old := fs.Version
+	fs.Version = version
+	t.Cleanup(func() { fs.Version = old })
+}
+
+func TestGetVersionSelectsNewestRelease(t *testing.T) {
+	asset, archive := platformArchive(t, []byte("binary"))
+	files := map[string][]byte{
+		asset:           archive,
+		"checksums.txt": checksumsFor(map[string][]byte{asset: archive}),
+	}
+	serveReleases(t,
+		releaseSpec{tag: "v1.2.3", files: files},
+		releaseSpec{tag: "v2026.11.28.2-alpha", files: files},
+		releaseSpec{tag: "v2026.11.28.10-alpha", files: files},
+		releaseSpec{tag: "v2026.11.27.1-alpha", files: files},
+	)
+
 	ctx := context.Background()
-	testDir := t.TempDir()
-	path := filepath.Join(testDir, "rclone")
+	version, siteURL, err := GetVersion(ctx, false, "")
+	require.NoError(t, err)
+	assert.Equal(t, "v2026.11.28.10-alpha", version)
+	assert.True(t, strings.HasSuffix(siteURL, "/download/v2026.11.28.10-alpha"), siteURL)
 
-	// Pin the running version so the checks below do not depend on
-	// whether this build happens to be the latest beta.
-	oldVersion := fs.Version
-	fs.Version = "v1.0.0"
-	t.Cleanup(func() { fs.Version = oldVersion })
+	version, _, err = GetVersion(ctx, false, "2026.11.27.1-alpha")
+	require.NoError(t, err)
+	assert.Equal(t, "v2026.11.27.1-alpha", version)
 
-	regexVer := regexp.MustCompile(`v[0-9]\S+`)
+	_, _, err = GetVersion(ctx, false, "v2030.01.01.1-alpha")
+	assert.ErrorContains(t, err, "rclonex release v2030.01.01.1-alpha not found")
+}
 
-	betaVer, _, err := GetVersion(ctx, true, "")
-	assert.NoError(t, err)
+func TestInstallUpdateFromGitHubRelease(t *testing.T) {
+	ctx := context.Background()
+	asset, archive := platformArchive(t, []byte("rclonex release binary"))
+	files := map[string][]byte{
+		asset:           archive,
+		"checksums.txt": checksumsFor(map[string][]byte{asset: archive}),
+	}
+	_, requests := serveReleases(t, releaseSpec{tag: "v2026.11.28.2-alpha", files: files})
+	pinVersion(t, "v2026.11.27.1-alpha")
 
-	// Must do nothing if version isn't changing
-	assert.NoError(t, InstallUpdate(ctx, &Options{Beta: true, Output: path, Version: fs.Version}))
+	dir := t.TempDir()
+	path := filepath.Join(dir, "rclonex")
+	require.NoError(t, os.WriteFile(path, []byte("old"), 0644))
+	require.NoError(t, os.Chmod(path, 0644))
 
-	// Must fail on non-writable file
-	assert.NoError(t, os.WriteFile(path, []byte("test"), 0644))
-	assert.NoError(t, os.Chmod(path, 0000))
-	defer func() {
-		_ = os.Chmod(path, 0644)
-	}()
-	err = (InstallUpdate(ctx, &Options{Beta: true, Output: path}))
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "run self-update as root")
+	require.NoError(t, InstallUpdate(ctx, &Options{Output: path}))
 
-	// Must keep non-standard permissions
-	assert.NoError(t, os.Chmod(path, 0644))
-	require.NoError(t, InstallUpdate(ctx, &Options{Beta: true, Output: path}))
-
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "rclonex release binary", string(data))
 	info, err := os.Stat(path)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.Equal(t, os.FileMode(0644), info.Mode().Perm())
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Len(t, entries, 1)
+	assert.Contains(t, requests(), "/download/v2026.11.28.2-alpha/"+asset)
+	assert.Contains(t, requests(), "/download/v2026.11.28.2-alpha/checksums.txt")
 
-	// Must remove temporary files
-	files, err := os.ReadDir(testDir)
-	assert.NoError(t, err)
-	assert.Equal(t, 1, len(files))
-
-	// Must contain valid executable
-	assert.NoError(t, os.Chmod(path, 0755))
-	cmd := exec.Command(path, "version")
-	output, err := cmd.CombinedOutput()
-	assert.NoError(t, err)
-	assert.True(t, cmd.ProcessState.Success())
-	assert.Equal(t, betaVer, regexVer.FindString(string(output)))
+	fs.Version = "v2026.11.28.2-alpha"
+	countDownloads := func() int {
+		count := 0
+		for _, path := range requests() {
+			if strings.Contains(path, "/download/") {
+				count++
+			}
+		}
+		return count
+	}
+	before := countDownloads()
+	require.NoError(t, InstallUpdate(ctx, &Options{Output: path}))
+	assert.Equal(t, before, countDownloads(), "an up-to-date binary must not download again")
 }
 
-func TestRenameOnWindows(t *testing.T) {
-	testy.SkipUnreliable(t)
-	if runtime.GOOS != "windows" {
-		t.Skip("this is a Windows only test")
-	}
-
-	// Prepare for test
+func TestInstallUpdateRejectsBadChecksum(t *testing.T) {
 	ctx := context.Background()
+	asset, archive := platformArchive(t, []byte("real release binary"))
+	files := map[string][]byte{
+		asset:           archive,
+		"checksums.txt": checksumsFor(map[string][]byte{asset: []byte("other data")}),
+	}
+	serveReleases(t, releaseSpec{tag: "v2026.11.28.2-alpha", files: files})
+	pinVersion(t, "v2026.11.27.1-alpha")
 
-	testDir := t.TempDir()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "rclonex")
+	require.NoError(t, os.WriteFile(path, []byte("old"), 0644))
 
-	path := filepath.Join(testDir, "rclone.exe")
-	regexVer := regexp.MustCompile(`v[0-9]\S+`)
+	err := InstallUpdate(ctx, &Options{Output: path})
+	assert.ErrorContains(t, err, "archive hash mismatch")
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "old", string(data))
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Len(t, entries, 1)
+}
 
-	stableVer, _, err := GetVersion(ctx, false, "")
-	assert.NoError(t, err)
-
-	betaVer, _, err := GetVersion(ctx, true, "")
-	assert.NoError(t, err)
-
-	// Must not create temporary files when target doesn't exist
-	assert.NoError(t, InstallUpdate(ctx, &Options{Beta: true, Output: path}))
-
-	files, err := os.ReadDir(testDir)
-	assert.NoError(t, err)
-	assert.Equal(t, 1, len(files))
-
-	// Must save running executable as the "old" file
-	cmdWait := exec.Command(path, "config")
-	stdinWait, err := cmdWait.StdinPipe() // Make it run waiting for input
-	assert.NoError(t, err)
-	assert.NoError(t, cmdWait.Start())
-
-	assert.NoError(t, InstallUpdate(ctx, &Options{Beta: false, Output: path}))
-	files, err = os.ReadDir(testDir)
-	assert.NoError(t, err)
-	assert.Equal(t, 2, len(files))
-
-	pathOld := filepath.Join(testDir, "rclone.old.exe")
-	_, err = os.Stat(pathOld)
-	assert.NoError(t, err)
-
-	cmd := exec.Command(path, "version")
-	output, err := cmd.CombinedOutput()
-	assert.NoError(t, err)
-	assert.True(t, cmd.ProcessState.Success())
-	assert.Equal(t, stableVer, regexVer.FindString(string(output)))
-
-	cmdOld := exec.Command(pathOld, "version")
-	output, err = cmdOld.CombinedOutput()
-	assert.NoError(t, err)
-	assert.True(t, cmdOld.ProcessState.Success())
-	assert.Equal(t, betaVer, regexVer.FindString(string(output)))
-
-	// Stop previous waiting executable, run new and saved executables
-	_ = stdinWait.Close()
-	_ = cmdWait.Wait()
-	time.Sleep(100 * time.Millisecond)
-
-	cmdWait = exec.Command(path, "config")
-	stdinWait, err = cmdWait.StdinPipe()
-	assert.NoError(t, err)
-	assert.NoError(t, cmdWait.Start())
-
-	cmdWaitOld := exec.Command(pathOld, "config")
-	stdinWaitOld, err := cmdWaitOld.StdinPipe()
-	assert.NoError(t, err)
-	assert.NoError(t, cmdWaitOld.Start())
-
-	// Updating when the "old" executable is running must produce a random "old" file
-	assert.NoError(t, InstallUpdate(ctx, &Options{Beta: true, Output: path}))
-	files, err = os.ReadDir(testDir)
-	assert.NoError(t, err)
-	assert.Equal(t, 3, len(files))
-
-	// Stop all waiting executables
-	_ = stdinWait.Close()
-	_ = cmdWait.Wait()
-	_ = stdinWaitOld.Close()
-	_ = cmdWaitOld.Wait()
-	time.Sleep(100 * time.Millisecond)
+func TestInstallUpdateRejectsPackages(t *testing.T) {
+	_, requests := serveReleases(t)
+	for _, pkg := range []string{"deb", "rpm"} {
+		err := InstallUpdate(context.Background(), &Options{Package: pkg})
+		assert.ErrorContains(t, err, "rclonex does not publish "+pkg+" packages")
+	}
+	assert.Empty(t, requests())
 }

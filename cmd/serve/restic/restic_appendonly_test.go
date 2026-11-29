@@ -112,7 +112,7 @@ func TestResticHandler(t *testing.T) {
 		},
 	}
 
-	// setup rclone with a local backend in a temporary directory
+	// setup rclonex with a local backend in a temporary directory
 	tempdir := t.TempDir()
 
 	// set append-only mode

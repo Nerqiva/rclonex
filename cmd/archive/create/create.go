@@ -1,6 +1,6 @@
 //go:build !plan9
 
-// Package create implements 'rclone archive create'.
+// Package create implements 'rclonex archive create'.
 package create
 
 import (
@@ -50,7 +50,7 @@ Creates an archive from the files in source:path and saves the archive to
 dest:path. If dest:path is missing, it will write to the console.
 
 The valid formats for the !--format! flag are listed below. If
-!--format! is not set rclone will guess it from the extension of dest:path.
+!--format! is not set rclonex will guess it from the extension of dest:path.
 
 | Format | Extensions |
 |:-------|:-----------|
@@ -82,21 +82,21 @@ Given a directory !/sourcedir! with the following:
     file1.txt
     dir1/file2.txt
 
-Running the command !rclone archive create /sourcedir /dest.tar.gz!
+Running the command !rclonex archive create /sourcedir /dest.tar.gz!
 will make an archive with the contents:
 
     file1.txt
     dir1/
     dir1/file2.txt
 
-Running the command !rclone archive create --full-path /sourcedir /dest.tar.gz!
+Running the command !rclonex archive create --full-path /sourcedir /dest.tar.gz!
 will make an archive with the contents:
 
     sourcedir/file1.txt
     sourcedir/dir1/
     sourcedir/dir1/file2.txt
 
-Running the command !rclone archive create --prefix=my_new_path /sourcedir /dest.tar.gz!
+Running the command !rclonex archive create --prefix=my_new_path /sourcedir /dest.tar.gz!
 will make an archive with the contents:
 
     my_new_path/file1.txt

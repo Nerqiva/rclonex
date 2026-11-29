@@ -1478,7 +1478,7 @@ func rcatSrc(ctx context.Context, fdst fs.Fs, dstFileName string, in io.ReadClos
 			rs = bytes.NewReader(buf)
 		} else {
 			fs.DebugfCtx(ctx, fdst, "Target remote doesn't support streaming uploads, creating temporary local FS to spool file")
-			spool, err := os.CreateTemp("", "rclone-spool")
+			spool, err := os.CreateTemp("", "rclonex-spool")
 			if err != nil {
 				return nil, fmt.Errorf("failed to create temporary spool file: %v", err)
 			}
@@ -2077,7 +2077,7 @@ func MoveCaseInsensitive(ctx context.Context, fdst fs.Fs, fsrc fs.Fs, dstFileNam
 		return nil, nil
 	}
 	// Create random name to temporarily move file to
-	tmpObjName := dstFileName + "-rclone-move-" + random.String(8)
+	tmpObjName := dstFileName + "-rclonex-move-" + random.String(8)
 	tmpObjFail, err := fdst.NewObject(ctx, tmpObjName)
 	if err != fs.ErrorObjectNotFound {
 		if err == nil {
@@ -2589,7 +2589,7 @@ sending:
 // DirMoveCaseInsensitive does DirMove in two steps (to temp name, then real name)
 // which is necessary for some case-insensitive backends
 func DirMoveCaseInsensitive(ctx context.Context, f fs.Fs, srcRemote, dstRemote string) (err error) {
-	tmpDstRemote := dstRemote + "-rclone-move-" + random.String(8)
+	tmpDstRemote := dstRemote + "-rclonex-move-" + random.String(8)
 	err = DirMove(ctx, f, srcRemote, tmpDstRemote)
 	if err != nil {
 		return err
@@ -2656,13 +2656,13 @@ func skipDestructiveChoose(ctx context.Context, subject any, action string) (ski
 	// otherwise it will deadlock with --interactive --progress
 	StdoutMutex.Lock()
 
-	fmt.Printf("\nrclone: %s \"%v\"?\n", action, subject)
+	fmt.Printf("\nrclonex: %s \"%v\"?\n", action, subject)
 	i := config.CommandDefault([]string{
 		"yYes, this is OK",
 		"nNo, skip this",
 		fmt.Sprintf("sSkip all %s operations with no more questions", action),
 		fmt.Sprintf("!Do all %s operations with no more questions", action),
-		"qExit rclone now.",
+		"qExit rclonex now.",
 	}, 0)
 
 	StdoutMutex.Unlock()
@@ -2681,7 +2681,7 @@ func skipDestructiveChoose(ctx context.Context, subject any, action string) (ski
 		skipped[action] = false
 		fs.LogfCtx(ctx, nil, "Doing all %s operations from now on without asking", action)
 	case 'q':
-		fs.LogfCtx(ctx, nil, "Quitting rclone now")
+		fs.LogfCtx(ctx, nil, "Quitting rclonex now")
 		atexit.Run()
 		os.Exit(0)
 	default:
@@ -2691,7 +2691,7 @@ func skipDestructiveChoose(ctx context.Context, subject any, action string) (ski
 	return skip
 }
 
-// SkipDestructive should be called whenever rclone is about to do an destructive operation.
+// SkipDestructive should be called whenever rclonex is about to do an destructive operation.
 //
 // It will check the --dry-run flag and it will ask the user if the --interactive flag is set.
 //
@@ -2699,7 +2699,7 @@ func skipDestructiveChoose(ctx context.Context, subject any, action string) (ski
 //
 // action should be a descriptive word or short phrase
 //
-// Together they should make sense in this sentence: "Rclone is about
+// Together they should make sense in this sentence: "Rclonex is about
 // to action subject".
 func SkipDestructive(ctx context.Context, subject any, action string) (skip bool) {
 	var flag string

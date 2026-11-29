@@ -42,11 +42,11 @@ func init() {
 	flag.DurationVar(&Opt.Timeout, "timeout", 60*time.Minute, "Maximum time to run each test for before giving up")
 	flag.BoolVar(&Opt.Race, "race", false, "If set run the tests under the race detector")
 	flag.StringVar(&Opt.ConfigFile, "config", "fstest/test_all/config.yaml", "Path to config file")
-	flag.StringVar(&Opt.OutputDir, "output", path.Join(os.TempDir(), "rclone-integration-tests"), "Place to store results")
+	flag.StringVar(&Opt.OutputDir, "output", path.Join(os.TempDir(), "rclonex-integration-tests"), "Place to store results")
 	flag.StringVar(&Opt.EmailReport, "email", "", "Set to email the report to the address supplied")
 	flag.BoolVar(&Opt.DryRun, "dry-run", false, "Print commands which would be executed only")
 	flag.StringVar(&Opt.URLBase, "url-base", "https://pub.rclone.org/integration-tests/", "Base for the online version")
-	flag.StringVar(&Opt.UploadPath, "upload", "", "Set this to an rclone path to upload the results here")
+	flag.StringVar(&Opt.UploadPath, "upload", "", "Set this to an rclonex path to upload the results here")
 	flag.BoolVar(&Opt.Verbose, "verbose", false, "Set to enable verbose logging in the tests")
 	flag.IntVar(&Opt.ListRetries, "list-retries", -1, "Number or times to retry listing - set to override the default")
 }
@@ -64,11 +64,11 @@ func main() {
 	flag.Parse()
 	conf, err := runs.NewConfig(Opt.ConfigFile)
 	if err != nil {
-		fs.Log(nil, "test_all should be run from the root of the rclone source code")
+		fs.Log(nil, "test_all should be run from the root of the rclonex source code")
 		fs.Fatal(nil, fmt.Sprint(err))
 	}
 	// Use the same config file as the tests, so test servers for wrapped remotes are found
-	if envConfig := os.Getenv("RCLONE_CONFIG"); envConfig != "" {
+	if envConfig := os.Getenv("RCLONEX_CONFIG"); envConfig != "" {
 		_ = config.SetConfigPath(envConfig)
 	}
 	configfile.Install()
@@ -129,7 +129,7 @@ func main() {
 	}
 
 	// workaround for cache backend as we run simultaneous tests
-	_ = os.Setenv("RCLONE_CACHE_DB_WAIT_TIME", "30m")
+	_ = os.Setenv("RCLONEX_CACHE_DB_WAIT_TIME", "30m")
 
 	// start the tests
 	results := make(chan *runs.Run, len(testRuns))

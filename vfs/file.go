@@ -779,7 +779,7 @@ func (f *File) resolveNode() (target Node, err error) {
 			targetPath = path.Join(basePath, targetPath)
 		}
 
-		// Clean the path, rclone style
+		// Clean the path, rclonex style
 		targetPath = path.Clean(targetPath)
 		if targetPath == "." {
 			targetPath = ""

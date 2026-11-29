@@ -27,7 +27,7 @@ func makeDefaultFriendlyName() string {
 	} else {
 		hostName = " (" + hostName + ")"
 	}
-	return "rclone" + hostName
+	return "rclonex" + hostName
 }
 
 func makeDeviceUUID(unique string) string {

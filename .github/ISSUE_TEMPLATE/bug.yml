@@ -1,11 +1,11 @@
 name: Bug report
-description: Report a reproducible problem with rclone
+description: Report a reproducible problem with rclonex
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        We want to help you with rclone - thank you for taking the time to fill this in!
+        We want to help you with rclonex - thank you for taking the time to fill this in!
 
         **This tracker is for reproducible bugs only.** If you have a question, are
         not sure whether something is a bug, or want help with a configuration, please
@@ -39,17 +39,17 @@ body:
   - type: textarea
     id: problem
     attributes:
-      label: What is the problem you are having with rclone?
+      label: What is the problem you are having with rclonex?
       description: Describe the problem and the exact steps to reproduce it.
     validations:
       required: true
   - type: textarea
     id: version
     attributes:
-      label: rclone version
-      description: The full output of `rclone version`.
+      label: rclonex version
+      description: The full output of `rclonex version`.
       placeholder: |
-        rclone v1.75.0
+        rclonex v2026.11.29.1-alpha
         - os/version: ubuntu 24.04 (64 bit)
         - os/kernel: 6.8.0-111-generic (x86_64)
         - os/type: linux
@@ -63,7 +63,7 @@ body:
     id: os
     attributes:
       label: Operating system
-      description: Choose the operating system you are using with rclone.
+      description: Choose the operating system you are using with rclonex.
       options:
         - Windows
         - macOS
@@ -88,9 +88,9 @@ body:
   - type: textarea
     id: config
     attributes:
-      label: Output of `rclone config redacted`
+      label: Output of `rclonex config redacted`
       description: |
-        Run `rclone config redacted` (or `rclone config redacted <remote>` for a
+        Run `rclonex config redacted` (or `rclonex config redacted <remote>` for a
         single remote). This command automatically replaces passwords and tokens
         with `XXX`, so it should be safe to paste but please double-check before posting.
       render: ini
@@ -100,7 +100,7 @@ body:
     id: command
     attributes:
       label: The command you were trying to run
-      description: e.g. `rclone copy /tmp remote:tmp`
+      description: e.g. `rclonex copy /tmp remote:tmp`
       render: shell
     validations:
       required: true
@@ -109,7 +109,7 @@ body:
     attributes:
       label: A log from the command with the `-vv` flag
       description: |
-        e.g. output from `rclone -vv copy /tmp remote:tmp`. For long logs (> 100 lines) use
+        e.g. output from `rclonex -vv copy /tmp remote:tmp`. For long logs (> 100 lines) use
         `-vv --log-file bug.log` and attach it here or send to a service such as
         <https://gist.github.com/> or <https://pastebin.com/> and link it here.
       render: shell

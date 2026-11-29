@@ -5,8 +5,8 @@
     "menu": "menu"
   },
   "baseurl": "https://rclone.org",
-  "title": "rclone - rsync for cloud storage",
-  "description": "rclone - rsync for cloud storage: google drive, s3, gcs, azure, dropbox, box...",
+  "title": "rclonex - rsync for cloud storage",
+  "description": "rclonex - rsync for cloud storage: google drive, s3, gcs, azure, dropbox, box...",
   "canonifyurls": false,
   "disableKinds": [
     "taxonomy"

@@ -1,4 +1,4 @@
-// Package proxy implements a programmable proxy for rclone serve
+// Package proxy implements a programmable proxy for rclonex serve
 package proxy
 
 import (
@@ -35,7 +35,7 @@ import (
 var Help = strings.ReplaceAll(`### Auth Proxy
 
 If you supply the parameter |--auth-proxy /path/to/program| then
-rclone will use that program to generate backends on the fly which
+rclonex will use that program to generate backends on the fly which
 then are used to authenticate incoming requests.  This uses a simple
 JSON based protocol with input on STDIN and output on STDOUT.
 
@@ -45,7 +45,7 @@ ignored.
 
 There is an example program
 [bin/test_proxy.py](https://github.com/rclone/rclone/blob/master/bin/test_proxy.py)
-in the rclone source code.
+in the rclonex source code.
 
 The program's job is to take a |user| and |pass| on the input and turn
 those into the config for a backend on STDOUT in JSON format.  This
@@ -85,7 +85,7 @@ proxy process (on STDIN) would look similar to this:
 }
 |||
 
-If the client authenticated with an S3 access key (|rclone serve s3|),
+If the client authenticated with an S3 access key (|rclonex serve s3|),
 the client never sends its secret, only a signature made with it, so
 the input contains just the access key ID as the |user| with no |pass|
 or |public_key|:
@@ -99,7 +99,7 @@ or |public_key|:
 
 In this case the program must look up the secret access key for that
 access key ID and return it in the |_secret_access_key| field of the
-output. Rclone then uses that secret to verify the signature on the
+output. Rclonex then uses that secret to verify the signature on the
 request, refusing the request if it does not match. This means the
 proxy program is the source of truth for both the credentials and the
 backend they map to. If the program does not return
@@ -115,7 +115,7 @@ The |client_ip| key holds the IP address the client connected from,
 without a port number.  It can be used to restrict logins to certain
 networks, or to log authentication attempts centrally.  It is omitted if
 the client has no IP address, for example when connecting over a unix
-socket.  Note that if rclone is behind a reverse proxy this will be the
+socket.  Note that if rclonex is behind a reverse proxy this will be the
 address of the reverse proxy and not the original client.
 
 And as an example return this on STDOUT
@@ -133,7 +133,7 @@ And as an example return this on STDOUT
 
 This would mean that an SFTP backend would be created on the fly for
 the |user| and |pass|/|public_key| returned in the output to the host given.  Note
-that since |_obscure| is set to |pass|, rclone will obscure the |pass|
+that since |_obscure| is set to |pass|, rclonex will obscure the |pass|
 parameter before creating the backend (which is required for sftp
 backends).
 
@@ -159,7 +159,7 @@ takes effect within 5 minutes. For |serve sftp| this applies to new
 logins - an existing connection is not closed.
 
 This can be used to build general purpose proxies to any kind of
-backend that rclone supports.
+backend that rclonex supports.
 
 `, "|", "`")
 

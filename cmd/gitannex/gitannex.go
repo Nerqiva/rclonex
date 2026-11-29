@@ -1,5 +1,5 @@
 // Package gitannex provides the "gitannex" command, which enables [git-annex]
-// to communicate with rclone by implementing the [external special remote
+// to communicate with rclonex by implementing the [external special remote
 // protocol]. The protocol is line delimited and spoken over stdin and stdout.
 //
 // # Milestones
@@ -38,7 +38,7 @@ import (
 )
 
 const subcommandName string = "gitannex"
-const uniqueCommandName string = "git-annex-remote-rclone-builtin"
+const uniqueCommandName string = "git-annex-remote-rclonex-builtin"
 
 //go:embed gitannex.md
 var gitannexHelp string
@@ -50,7 +50,7 @@ func init() {
 
 // maybeTransformArgs returns a modified version of `args` with the "gitannex"
 // subcommand inserted when `args` indicates that the program was executed as
-// "git-annex-remote-rclone-builtin". One way this can happen is when rclone is
+// "git-annex-remote-rclonex-builtin". One way this can happen is when rclonex is
 // invoked via symlink. Otherwise, returns `args`.
 func maybeTransformArgs(args []string) []string {
 	if len(args) == 0 || filepath.Base(args[0]) != uniqueCommandName {

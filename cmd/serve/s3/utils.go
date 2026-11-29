@@ -124,7 +124,7 @@ func errInvalidObjectName(key string) error {
 
 // bucketObjectPath joins the bucket name and object key into a backend path.
 //
-// S3 object keys are opaque, so rclone treats "dir/../file" and "file" as
+// S3 object keys are opaque, so rclonex treats "dir/../file" and "file" as
 // distinct keys and refuses to normalise one into the other. Keys that are
 // not in canonical form (or that would escape the bucket) are rejected with
 // errInvalidObjectName rather than resolved.

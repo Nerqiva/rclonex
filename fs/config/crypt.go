@@ -33,9 +33,9 @@ var (
 	// is obscured with obscure.Obscure and saved to a temp file
 	// when it is calculated from the password. The path of that
 	// temp file is then written to the environment variable
-	// `_RCLONE_CONFIG_KEY_FILE`. If `_RCLONE_CONFIG_KEY_FILE` is
+	// `_RCLONEX_CONFIG_KEY_FILE`. If `_RCLONEX_CONFIG_KEY_FILE` is
 	// present, password prompt is skipped and
-	// `RCLONE_CONFIG_PASS` ignored. For security reasons, the
+	// `RCLONEX_CONFIG_PASS` ignored. For security reasons, the
 	// temp file is deleted once the configKey is successfully
 	// loaded. This can be used to pass the configKey to a child
 	// process.
@@ -76,7 +76,7 @@ func Decrypt(b io.ReadSeeker) (io.Reader, error) {
 			break
 		}
 		if strings.HasPrefix(l, "RCLONE_ENCRYPT_V") {
-			return nil, errors.New("unsupported configuration encryption - update rclone for support")
+			return nil, errors.New("unsupported configuration encryption - update rclonex for support")
 		}
 		// Restore non-seekable plain-text stream to its original state
 		if _, err := b.Seek(0, io.SeekStart); err != nil {
@@ -85,9 +85,9 @@ func Decrypt(b io.ReadSeeker) (io.Reader, error) {
 		return b, nil
 	}
 
-	// A key file named by _RCLONE_CONFIG_KEY_FILE is a key handed over by a
+	// A key file named by _RCLONEX_CONFIG_KEY_FILE is a key handed over by a
 	// parent process, so the password must not be asked for again here.
-	if len(configKey) == 0 && os.Getenv("_RCLONE_CONFIG_KEY_FILE") == "" {
+	if len(configKey) == 0 && os.Getenv("_RCLONEX_CONFIG_KEY_FILE") == "" {
 		pass, err := GetPasswordCommand(ctx)
 		if err != nil {
 			return nil, err
@@ -104,15 +104,15 @@ func Decrypt(b io.ReadSeeker) (io.Reader, error) {
 		} else {
 			usingPasswordCommand = false
 
-			envPassword := os.Getenv("RCLONE_CONFIG_PASS")
+			envPassword := os.Getenv("RCLONEX_CONFIG_PASS")
 
 			if envPassword != "" {
 				usingEnvPassword = true
 				err := SetConfigPassword(envPassword)
 				if err != nil {
-					fs.Errorf(nil, "Using RCLONE_CONFIG_PASS returned: %v", err)
+					fs.Errorf(nil, "Using RCLONEX_CONFIG_PASS returned: %v", err)
 				} else {
-					fs.Debugf(nil, "Using RCLONE_CONFIG_PASS password.")
+					fs.Debugf(nil, "Using RCLONEX_CONFIG_PASS password.")
 				}
 			} else {
 				usingEnvPassword = false
@@ -134,7 +134,7 @@ func Decrypt(b io.ReadSeeker) (io.Reader, error) {
 	for {
 		// Only a process without a key of its own consumes the key file, so
 		// that a process which wrote one for its child leaves it in place.
-		if envKeyFile := os.Getenv("_RCLONE_CONFIG_KEY_FILE"); len(configKey) == 0 && len(envKeyFile) > 0 {
+		if envKeyFile := os.Getenv("_RCLONEX_CONFIG_KEY_FILE"); len(configKey) == 0 && len(envKeyFile) > 0 {
 			fs.Debugf(nil, "attempting to obtain configKey from temp file %s", envKeyFile)
 			obscuredKey, err := os.ReadFile(envKeyFile)
 			if err != nil {
@@ -149,16 +149,16 @@ func Decrypt(b io.ReadSeeker) (io.Reader, error) {
 				return nil, fmt.Errorf("unable to delete temp file with configKey: %w", errRemove)
 			}
 			configKey = []byte(obscure.MustReveal(string(obscuredKey)))
-			fs.Debugf(nil, "using _RCLONE_CONFIG_KEY_FILE for configKey")
+			fs.Debugf(nil, "using _RCLONEX_CONFIG_KEY_FILE for configKey")
 		} else if len(configKey) == 0 {
 			if usingPasswordCommand {
 				return nil, errors.New("using --password-command derived password, unable to decrypt configuration")
 			}
 			if usingEnvPassword {
-				return nil, errors.New("using RCLONE_CONFIG_PASS env password, unable to decrypt configuration")
+				return nil, errors.New("using RCLONEX_CONFIG_PASS env password, unable to decrypt configuration")
 			}
 			if !ci.AskPassword {
-				return nil, errors.New("unable to decrypt configuration and not allowed to ask for password - set RCLONE_CONFIG_PASS to your configuration password")
+				return nil, errors.New("unable to decrypt configuration and not allowed to ask for password - set RCLONEX_CONFIG_PASS to your configuration password")
 			}
 			getConfigPassword("Enter configuration password:")
 		}
@@ -224,7 +224,7 @@ func Encrypt(src io.Reader, dst io.Writer) error {
 		return err
 	}
 
-	_, _ = fmt.Fprintln(dst, "# Encrypted rclone configuration File")
+	_, _ = fmt.Fprintln(dst, "# Encrypted rclonex configuration File")
 	_, _ = fmt.Fprintln(dst, "")
 	_, _ = fmt.Fprintln(dst, "RCLONE_ENCRYPT_V0:")
 
@@ -292,7 +292,7 @@ func SetConfigPassword(password string) error {
 	}
 	configKey = sha.Sum(nil)
 	if PassConfigKeyForDaemonization {
-		tempFile, err := os.CreateTemp("", "rclone")
+		tempFile, err := os.CreateTemp("", "rclonex")
 		if err != nil {
 			return fmt.Errorf("cannot create temp file to store configKey: %w", err)
 		}
@@ -313,13 +313,13 @@ func SetConfigPassword(password string) error {
 			return fmt.Errorf("error closing temp file with configKey: %w", err)
 		}
 		fs.Debugf(nil, "saving configKey to temp file")
-		err = os.Setenv("_RCLONE_CONFIG_KEY_FILE", tempFile.Name())
+		err = os.Setenv("_RCLONEX_CONFIG_KEY_FILE", tempFile.Name())
 		if err != nil {
 			errRemove := os.Remove(tempFile.Name())
 			if errRemove != nil {
-				return fmt.Errorf("unable to set environment variable _RCLONE_CONFIG_KEY_FILE and unable to delete the temp file: %w", err)
+				return fmt.Errorf("unable to set environment variable _RCLONEX_CONFIG_KEY_FILE and unable to delete the temp file: %w", err)
 			}
-			return fmt.Errorf("unable to set environment variable _RCLONE_CONFIG_KEY_FILE: %w", err)
+			return fmt.Errorf("unable to set environment variable _RCLONEX_CONFIG_KEY_FILE: %w", err)
 		}
 	}
 	return nil
@@ -336,10 +336,10 @@ func ClearConfigPassword() {
 //
 // This will use --password-command if configured to read the password.
 func changeConfigPassword() {
-	// Set RCLONE_PASSWORD_CHANGE to "1" when calling the --password-command tool
-	_ = os.Setenv("RCLONE_PASSWORD_CHANGE", "1")
+	// Set RCLONEX_PASSWORD_CHANGE to "1" when calling the --password-command tool
+	_ = os.Setenv("RCLONEX_PASSWORD_CHANGE", "1")
 	defer func() {
-		_ = os.Unsetenv("RCLONE_PASSWORD_CHANGE")
+		_ = os.Unsetenv("RCLONEX_PASSWORD_CHANGE")
 	}()
 	pass, err := GetPasswordCommand(context.Background())
 	if err != nil {

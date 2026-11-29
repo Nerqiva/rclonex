@@ -1,5 +1,5 @@
 <!--
-Thank you for contributing to rclone!
+Thank you for contributing to rclonex!
 
 Please discuss anything more than a trivial fix in an issue FIRST - see the
 "Linked issue" section below. Then fill in the questions to help us review.

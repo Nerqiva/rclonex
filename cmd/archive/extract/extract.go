@@ -1,6 +1,6 @@
 //go:build !plan9
 
-// Package extract implements 'rclone archive extract'
+// Package extract implements 'rclonex archive extract'
 package extract
 
 import (
@@ -60,7 +60,7 @@ var Command = &cobra.Command{
 	Long: strings.ReplaceAll(`
 
 Extract the archive contents to a destination directory auto detecting
-the format. See [rclone archive create](/commands/rclone_archive_create/)
+the format. See [rclonex archive create](/commands/rclone_archive_create/)
 for the archive formats supported.
 
 For example on this archive:

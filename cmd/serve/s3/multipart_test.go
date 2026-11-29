@@ -1068,7 +1068,7 @@ func TestMultipartCacheModeWritesNoServerSideMove(t *testing.T) {
 
 // TestTempObjectsHiddenFromListings checks that the reserved .rclone_temp_
 // prefix, and the multipart prefix used before it was reserved, are hidden
-// from S3 listings while remaining visible to rclone itself for cleanup.
+// from S3 listings while remaining visible to rclonex itself for cleanup.
 func TestTempObjectsHiddenFromListings(t *testing.T) {
 	core, f, bucket := newMultipartTestServer(t, false)
 	ctx := context.Background()

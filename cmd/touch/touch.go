@@ -76,7 +76,7 @@ then add the ` + "`--localtime`" + ` flag.
 
 Metadata can be added when creating a new file with ` + "`--metadata-set`" + `.
 For example:
-  rclone touch remote:path -M --metadata-set key=value`,
+  rclonex touch remote:path -M --metadata-set key=value`,
 	Annotations: map[string]string{
 		"versionIntroduced": "v1.39",
 		"groups":            "Filter,Listing,Important",

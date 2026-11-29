@@ -1,6 +1,6 @@
 //go:build linux
 
-// Package mount implements a FUSE mounting system for rclone remotes.
+// Package mount implements a FUSE mounting system for rclonex remotes.
 package mount
 
 import (
@@ -23,7 +23,7 @@ func init() {
 func mountOptions(VFS *vfs.VFS, device string, opt *mountlib.Options) (options []fuse.MountOption) {
 	options = []fuse.MountOption{
 		fuse.MaxReadahead(uint32(opt.MaxReadAhead)),
-		fuse.Subtype("rclone"),
+		fuse.Subtype("rclonex"),
 		fuse.FSName(device),
 
 		// Options from benchmarking in the fuse module

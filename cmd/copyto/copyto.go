@@ -37,10 +37,10 @@ step. If the source is a directory then it acts exactly like the
 So
 
 ` + "```console" + `
-rclone copyto src dst
+rclonex copyto src dst
 ` + "```" + `
 
-where src and dst are rclone paths, either ` + "`remote:path`" + ` or
+where src and dst are rclonex paths, either ` + "`remote:path`" + ` or
 ` + "`/path/to/local`" + ` or ` + "`C:\\windows\\path\\if\\on\\windows`" + `.
 
 This will:
@@ -58,7 +58,7 @@ by size and modification time or MD5SUM.  It doesn't delete files from
 the destination.
 
 *If you are looking to copy just a byte range of a file, please see
-` + "`rclone cat --offset X --count Y`" + `.*
+` + "`rclonex cat --offset X --count Y`" + `.*
 
 **Note**: Use the ` + "`-P`" + `/` + "`--progress`" + ` flag to view
 real-time transfer statistics.

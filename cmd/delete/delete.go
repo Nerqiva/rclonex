@@ -28,7 +28,7 @@ var commandDefinition = &cobra.Command{
 	Long: strings.ReplaceAll(`Remove the files in path.  Unlike [purge](/commands/rclone_purge/) it
 obeys include/exclude filters so can be used to selectively delete files.
 
-|rclone delete| only deletes files but leaves the directory structure
+|rclonex delete| only deletes files but leaves the directory structure
 alone. If you want to delete a directory and all of its contents use
 the [purge](/commands/rclone_purge/) command.
 
@@ -40,14 +40,14 @@ For example, to delete all files bigger than 100 MiB, you may first want to
 check what would be deleted (use either):
 
 |||sh
-rclone --min-size 100M lsl remote:path
-rclone --dry-run --min-size 100M delete remote:path
+rclonex --min-size 100M lsl remote:path
+rclonex --dry-run --min-size 100M delete remote:path
 |||
 
 Then proceed with the actual delete:
 
 |||sh
-rclone --min-size 100M delete remote:path
+rclonex --min-size 100M delete remote:path
 |||
 
 That reads "delete everything with a minimum size of 100 MiB", hence

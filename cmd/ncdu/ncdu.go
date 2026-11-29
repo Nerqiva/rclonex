@@ -42,7 +42,7 @@ all my disk space?".
 {{< asciinema 157793 >}}
 
 To make the user interface it first scans the entire remote given and
-builds an in memory representation.  rclone ncdu can be used during
+builds an in memory representation.  rclonex ncdu can be used during
 this scanning phase and you will see it building up the directory
 structure as it goes along.
 
@@ -71,7 +71,7 @@ e means this is an empty directory, i.e. contains no files (but
 ` + "```" + `
 
 This an homage to the [ncdu tool](https://dev.yorhel.nl/ncdu) but for
-rclone remotes.  It is missing lots of features at the moment
+rclonex remotes.  It is missing lots of features at the moment
 but is useful as it stands. Unlike ncdu it does not show excluded files.
 
 Note that it might take some time to delete big files/directories. The
@@ -96,7 +96,7 @@ the remote you can also use the [size](/commands/rclone_size/) command.`,
 // helpText returns help text for ncdu
 func helpText() (tr []string) {
 	tr = []string{
-		"rclone ncdu",
+		"rclonex ncdu",
 		" ↑,↓ or k,j to Move",
 		" →,l to enter",
 		" ←,h to return",
@@ -368,7 +368,7 @@ func (u *UI) Draw() {
 	u.s.Clear()
 
 	// Header line
-	u.Linef(0, 0, w, tcell.StyleDefault.Reverse(true), ' ', "rclone ncdu %s - use the arrow keys to navigate, press ? for help", fs.Version)
+	u.Linef(0, 0, w, tcell.StyleDefault.Reverse(true), ' ', "rclonex ncdu %s - use the arrow keys to navigate, press ? for help", fs.Version)
 
 	// Directory line
 	u.Linef(0, 1, w, tcell.StyleDefault, '-', "-- %s ", u.path)

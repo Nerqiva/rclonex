@@ -33,7 +33,7 @@ var shortHelp = `Perform bidirectional synchronization between two paths.`
 var longHelp = shortHelp + MakeHelp(`
 
 [Bisync](https://rclone.org/bisync/) provides a
-bidirectional cloud sync solution in rclone.
+bidirectional cloud sync solution in rclonex.
 It retains the Path1 and Path2 filesystem listings from the prior run.
 On each successive run it will:
 
@@ -45,7 +45,7 @@ Bisync is considered an **advanced command**, so use with care.
 Make sure you have read and understood the entire [manual](https://rclone.org/bisync)
 (especially the [Limitations](https://rclone.org/bisync/#limitations) section)
 before using, or data loss can result. Questions can be asked in the
-[Rclone Forum](https://forum.rclone.org/).
+[Rclonex Forum](https://forum.rclone.org/).
 
 See [full bisync description](https://rclone.org/bisync/) for details.
 `)

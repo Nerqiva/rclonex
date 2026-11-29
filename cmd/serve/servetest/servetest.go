@@ -1,5 +1,5 @@
 // Package servetest provides infrastructure for running loopback
-// tests of "rclone serve backend:" against the backend integration
+// tests of "rclonex serve backend:" against the backend integration
 // tests.
 package servetest
 
@@ -91,7 +91,7 @@ func run(t *testing.T, name string, start StartFn, useProxy bool, backingRemote 
 
 	// Configure the backend with environment variables
 	cmd.Env = os.Environ()
-	prefix := "RCLONE_CONFIG_" + strings.ToUpper(remoteName[:len(remoteName)-1]) + "_"
+	prefix := "RCLONEX_CONFIG_" + strings.ToUpper(remoteName[:len(remoteName)-1]) + "_"
 	for k, v := range config {
 		cmd.Env = append(cmd.Env, prefix+strings.ToUpper(k)+"="+v)
 	}

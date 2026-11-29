@@ -98,7 +98,7 @@ anticipate these.
 
 - If two files from the source are transformed into the same name at the
   destination, the final state may be non-deterministic.
-- Running rclone check after a sync using such transformations may erroneously
+- Running rclonex check after a sync using such transformations may erroneously
   report missing or differing files due to overwritten results.
 
 To minimize risks, users should:

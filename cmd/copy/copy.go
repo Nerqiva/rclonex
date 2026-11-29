@@ -51,7 +51,7 @@ go there.
 For example
 
 |||sh
-rclone copy source:sourcepath dest:destpath
+rclonex copy source:sourcepath dest:destpath
 |||
 
 Let's say there are two files in sourcepath
@@ -75,13 +75,13 @@ destpath/sourcepath/one.txt
 destpath/sourcepath/two.txt
 |||
 
-If you are familiar with |rsync|, rclone always works as if you had
+If you are familiar with |rsync|, rclonex always works as if you had
 written a trailing |/| - meaning "copy the contents of this directory".
 This applies to all commands and whether you are talking about the
 source or destination.
 
 See the [--no-traverse](/docs/#no-traverse) option for controlling
-whether rclone lists the destination directory or not.  Supplying this
+whether rclonex lists the destination directory or not.  Supplying this
 option when copying a small number of files into a large destination
 can speed transfers up greatly.
 
@@ -90,10 +90,10 @@ them change every day, you can copy all the files which have changed
 recently very efficiently like this:
 
 |||sh
-rclone copy --max-age 24h --no-traverse /path/to/src remote:
+rclonex copy --max-age 24h --no-traverse /path/to/src remote:
 |||
 
-Rclone will sync the modification times of files and directories if
+Rclonex will sync the modification times of files and directories if
 the backend supports it. If metadata syncing is required then use the
 |--metadata| flag.
 

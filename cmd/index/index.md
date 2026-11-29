@@ -3,12 +3,12 @@ directory of `remote:path` so that it can be browsed when it is served
 as a static website, for example from an S3 website endpoint, a bucket
 behind a CDN, or a plain web server.
 
-This works like `rclone sync`: each run makes the minimum changes needed
+This works like `rclonex sync`: each run makes the minimum changes needed
 to bring the listings into line with the files. Listings which haven't
 changed aren't rewritten, so a run with no changes makes no uploads. The
 listings never show the listing files themselves.
 
-**Note** that `rclone index` treats every file with an output name
+**Note** that `rclonex index` treats every file with an output name
 (`index.html` by default) in the directories it indexes as its own, and
 will overwrite it or delete it without checking where it came from. To
 protect a hand-written index, exclude its directory with
@@ -22,8 +22,8 @@ formats below or the path of a Go template file.
 
 | Format | MIME type | Contents |
 |:-------|:----------|:---------|
-| `html` | `text/html; charset=utf-8` | The HTML listing from the `rclone serve http` template |
-| `json` | `application/json` | JSON in the format of `rclone lsjson` for the directory |
+| `html` | `text/html; charset=utf-8` | The HTML listing from the `rclonex serve http` template |
+| `json` | `application/json` | JSON in the format of `rclonex lsjson` for the directory |
 | `caddy` | `application/json` | JSON in the format of Caddy's `file_server browse` |
 
 The default is `--output index.html=html`. The built-in formats are
@@ -31,8 +31,8 @@ templates, so they can be printed with `--print-template FORMAT`, copied
 and changed. Outputs whose name ends in `.html` or `.htm` are rendered
 with Go's `html/template` and everything else with `text/template`, which
 has a `json` function for safe encoding. The template data is that of
-`rclone serve http` with `.Static` set (see
-[rclone serve http](/commands/rclone_serve_http/#template)). Outputs are
+`rclonex serve http` with `.Static` set (see
+[rclonex serve http](/commands/rclone_serve_http/#template)). Outputs are
 uploaded with the MIME type of the built-in format, or that of the
 output name's extension for template outputs, since static hosts serve
 the stored type.
@@ -54,7 +54,7 @@ or deleted inside it, so it can have its own hand-made index.
 ### Modification times
 
 Listings show the modification time of each file. When using the s3,
-oracleobjectstorage and swift backends rclone stores the modification time as
+oracleobjectstorage and swift backends rclonex stores the modification time as
 metadata which isn't returned by the bucket listing, so **every object needs
 a HEAD request**, which can mean thousands of transactions per run. Avoid
 this with one of:
@@ -88,19 +88,19 @@ hosts that don't (plain S3 REST URLs, B2 friendly URLs) use
 ### Partial runs
 
 After a sync which changed a known set of files there is no need to
-walk the whole remote. Tell `rclone index` what changed and it re-indexes
+walk the whole remote. Tell `rclonex index` what changed and it re-indexes
 only the directories that could be affected:
 
-    rclone index r2:bucket --changed v1.76.0/ --changed version.txt
-    rclone index r2:bucket --changed-from changes.txt
-    rclone sync ./public r2:bucket --exclude index.html --combined - | rclone index r2:bucket --changed-combined -
+    rclonex index r2:bucket --changed v1.76.0/ --changed version.txt
+    rclonex index r2:bucket --changed-from changes.txt
+    rclonex sync ./public r2:bucket --exclude index.html --combined - | rclonex index r2:bucket --changed-combined -
 
 - `--changed PATH` names a changed file or directory relative to
   `remote:path` and can be repeated. A directory, given with a trailing
   slash or found to be one, is re-indexed completely.
 - `--changed-from FILE` reads one path per line exactly as written.
 - `--changed-combined FILE` reads the `--combined` report of
-  `rclone sync`: lines starting with `+`, `-`, `*` and `!` are changes and
+  `rclonex sync`: lines starting with `+`, `-`, `*` and `!` are changes and
   `=` lines are ignored.
 - Both files accept `-` for standard input and all three flags can be
   combined.
@@ -149,40 +149,40 @@ A sync from a local build deletes files on the destination which aren't
 in the source, which includes the listings. Either index the local build
 before syncing:
 
-    rclone index ./public
-    rclone sync ./public r2:bucket
+    rclonex index ./public
+    rclonex sync ./public r2:bucket
 
 or exclude the listings from the sync so it neither uploads nor deletes
 them, then index the remote:
 
-    rclone sync ./public r2:bucket --exclude index.html
-    rclone index r2:bucket
+    rclonex sync ./public r2:bucket --exclude index.html
+    rclonex index r2:bucket
 
 ### Examples
 
 An S3 website bucket, using the upload times so no object needs a HEAD
 request:
 
-    rclone index s3:my-site --use-server-modtime
+    rclonex index s3:my-site --use-server-modtime
 
-HTML and rclone JSON listings, setting `Cache-Control` on them:
+HTML and rclonex JSON listings, setting `Cache-Control` on them:
 
-    rclone index s3:bucket --output index.html=html --output index.json=json --header-upload "Cache-Control: max-age=300"
+    rclonex index s3:bucket --output index.html=html --output index.json=json --header-upload "Cache-Control: max-age=300"
 
 Only list release files, and don't write listings under `/private`:
 
-    rclone index r2:bucket --include "*.{zip,deb,rpm}" --index-exclude "/private/**"
+    rclonex index r2:bucket --include "*.{zip,deb,rpm}" --index-exclude "/private/**"
 
 A B2 bucket served from its friendly URLs:
 
-    rclone index b2:bucket --link-index
+    rclonex index b2:bucket --link-index
 
 See what would change:
 
-    rclone index r2:bucket --dry-run -v
+    rclonex index r2:bucket --dry-run -v
 
 Listings which haven't changed aren't normally rewritten, so changing
 the headers or metadata set on them needs `--index-rewrite`, which
 writes every listing a run would render whether it changed or not:
 
-    rclone index r2:bucket --index-rewrite --header-upload "Cache-Control: max-age=3600"
+    rclonex index r2:bucket --index-rewrite --header-upload "Cache-Control: max-age=3600"

@@ -35,7 +35,7 @@ number of objects in the directory (if known, -1 if not) and the name
 of the directory, E.g.
 
 ` + "```console" + `
-$ rclone lsd swift:
+$ rclonex lsd swift:
       494000 2018-04-26 08:43:20     10000 10000files
           65 2018-04-26 08:43:20         1 1File
 ` + "```" + `
@@ -43,13 +43,13 @@ $ rclone lsd swift:
 Or
 
 ` + "```console" + `
-$ rclone lsd drive:test
+$ rclonex lsd drive:test
           -1 2016-10-17 17:41:53        -1 1000files
           -1 2017-01-03 14:40:54        -1 2500files
           -1 2017-07-08 14:39:28        -1 4000files
 ` + "```" + `
 
-If you just want the directory names use ` + "`rclone lsf --dirs-only`" + `.
+If you just want the directory names use ` + "`rclonex lsf --dirs-only`" + `.
 
 ` + lshelp.Help,
 	Annotations: map[string]string{

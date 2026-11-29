@@ -1,4 +1,4 @@
-# CODEOWNERS for rclone
+# CODEOWNERS for rclonex
 #
 # Maps paths to the maintainers auto-requested for review when a pull request
 # touches matching files. Patterns are evaluated top to bottom and the LAST

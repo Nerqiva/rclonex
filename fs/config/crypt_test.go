@@ -72,7 +72,7 @@ func TestConfigLoadEncryptedWithValidPassCommand(t *testing.T) {
 
 // TestConfigLoadEncryptedWithPassCommandAndDaemon checks the configKey handoff
 // that --daemon relies on: the parent process leaves the obscured key in the
-// temp file named by _RCLONE_CONFIG_KEY_FILE, and the daemon process uses that
+// temp file named by _RCLONEX_CONFIG_KEY_FILE, and the daemon process uses that
 // instead of running --password-command a second time.
 func TestConfigLoadEncryptedWithPassCommandAndDaemon(t *testing.T) {
 	ctx := context.Background()
@@ -81,7 +81,7 @@ func TestConfigLoadEncryptedWithPassCommandAndDaemon(t *testing.T) {
 	oldConfig := *ci
 	require.NoError(t, config.SetConfigPath("./testdata/encrypted.conf"))
 	config.PassConfigKeyForDaemonization = true
-	t.Setenv("_RCLONE_CONFIG_KEY_FILE", "")
+	t.Setenv("_RCLONEX_CONFIG_KEY_FILE", "")
 	defer func() {
 		assert.NoError(t, config.SetConfigPath(oldConfigPath))
 		config.ClearConfigPassword()
@@ -95,7 +95,7 @@ func TestConfigLoadEncryptedWithPassCommandAndDaemon(t *testing.T) {
 	config.ClearConfigPassword()
 	require.NoError(t, config.Data().Load())
 
-	keyFile := os.Getenv("_RCLONE_CONFIG_KEY_FILE")
+	keyFile := os.Getenv("_RCLONEX_CONFIG_KEY_FILE")
 	require.NotEmpty(t, keyFile)
 	_, err := os.Stat(keyFile)
 	require.NoError(t, err, "parent must leave the key file for the daemon")
@@ -195,7 +195,7 @@ import (
 )
 
 func main() {
-	if _, found := os.LookupEnv("RCLONE_PASSWORD_CHANGE"); found {
+	if _, found := os.LookupEnv("RCLONEX_PASSWORD_CHANGE"); found {
 		fmt.Println("Env var set")
 	} else {
 		fmt.Println("OK")

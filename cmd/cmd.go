@@ -1,4 +1,4 @@
-// Package cmd implements the rclone command
+// Package cmd implements the rclonex command
 //
 // It is in a sub package so it's internals can be reused elsewhere
 package cmd
@@ -68,7 +68,7 @@ func ShowVersion() {
 
 	arch := buildinfo.GetArch()
 
-	fmt.Printf("rclone %s\n", fs.Version)
+	fmt.Printf("rclonex %s\n", fs.Version)
 	fmt.Printf("- os/version: %s\n", osVersion)
 	fmt.Printf("- os/kernel: %s\n", osKernel)
 	fmt.Printf("- os/type: %s\n", runtime.GOOS)
@@ -435,11 +435,11 @@ func initConfig() {
 	}
 
 	// Write the args for debug purposes
-	fs.Debugf("rclone", "Version %q starting with parameters %q", fs.Version, os.Args)
+	fs.Debugf("rclonex", "Version %q starting with parameters %q", fs.Version, os.Args)
 
 	// Inform user about systemd log support now that we have a logger
 	if fslog.Opt.LogSystemdSupport {
-		fs.Debugf("rclone", "systemd logging support activated")
+		fs.Debugf("rclonex", "systemd logging support activated")
 	}
 
 	// Start the remote control server if configured
@@ -553,7 +553,7 @@ func AddBackendFlags() {
 	}
 }
 
-// Main runs rclone interpreting flags and commands out of os.Args
+// Main runs rclonex interpreting flags and commands out of os.Args
 func Main() {
 	setupRootCommand(Root)
 	AddBackendFlags()

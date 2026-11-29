@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build,sharing=locked \
     make
 
 RUN echo "**** Print Version Binary ****" && \
-    ./rclone version
+    ./rclonex version
 
 # Begin final image
 FROM alpine:latest
@@ -47,11 +47,11 @@ RUN echo "**** Install Dependencies ****" && \
     echo "Enable user_allow_other in fuse" && \
     echo "user_allow_other" >> /etc/fuse.conf
 
-COPY --from=builder /go/src/github.com/rclone/rclone/rclone /usr/local/bin/
+COPY --from=builder /go/src/github.com/rclone/rclone/rclonex /usr/local/bin/
 
 RUN addgroup -g "${RCLONE_GID}" rclone && adduser -u "${RCLONE_UID}" -Ds /bin/sh -G rclone rclone
 
-ENTRYPOINT [ "rclone" ]
+ENTRYPOINT [ "rclonex" ]
 
 WORKDIR /data
 ENV XDG_CONFIG_HOME=/config

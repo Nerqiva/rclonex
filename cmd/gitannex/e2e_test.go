@@ -21,7 +21,7 @@ import (
 	"github.com/rclone/rclone/lib/israce"
 )
 
-// checkRcloneBinaryVersion runs whichever rclone is on the PATH and checks
+// checkRcloneBinaryVersion runs whichever rclonex is on the PATH and checks
 // whether it reports a version that matches the test's expectations. Returns
 // nil when the version is the expected version, otherwise returns an error.
 func checkRcloneBinaryVersion(t *testing.T) error {
@@ -38,13 +38,13 @@ func checkRcloneBinaryVersion(t *testing.T) error {
 
 	var parsed versionInfo
 	if err := json.Unmarshal(stdout, &parsed); err != nil {
-		return fmt.Errorf("failed to parse rclone version: %w", err)
+		return fmt.Errorf("failed to parse rclonex version: %w", err)
 	}
 	if parsed.Version != fs.Version {
 		return fmt.Errorf("expected version %q, but got %q", fs.Version, parsed.Version)
 	}
 	if parsed.IsGit != strings.HasSuffix(fs.Version, "-DEV") {
-		return errors.New("expected rclone to be a dev build")
+		return errors.New("expected rclonex to be a dev build")
 	}
 	_, tagString := buildinfo.GetLinkingAndTags()
 	if parsed.GoTags != tagString {
@@ -109,19 +109,19 @@ type e2eTestingContext struct {
 //
 //	.
 //	|-- bin
-//	|   `-- git-annex-remote-rclone-builtin -> ${PATH_TO_RCLONE_BINARY}
+//	|   `-- git-annex-remote-rclonex-builtin -> ${PATH_TO_RCLONE_BINARY}
 //	|-- ephemeralRepo
 //	`-- user
 //		`-- .config
-//			`-- rclone
-//				`-- rclone.conf
+//			`-- rclonex
+//				`-- rclonex.conf
 func makeE2eTestingContext(t *testing.T) e2eTestingContext {
 	tempDir := t.TempDir()
 
 	binDir := filepath.Join(tempDir, "bin")
 	homeDir := filepath.Join(tempDir, "user")
 	configDir := filepath.Join(homeDir, ".config")
-	rcloneConfigDir := filepath.Join(configDir, "rclone")
+	rcloneConfigDir := filepath.Join(configDir, "rclonex")
 	ephemeralRepoDir := filepath.Join(tempDir, "ephemeralRepo")
 
 	for _, dir := range []string{binDir, homeDir, configDir, rcloneConfigDir, ephemeralRepoDir} {
@@ -131,22 +131,22 @@ func makeE2eTestingContext(t *testing.T) e2eTestingContext {
 	return e2eTestingContext{t, tempDir, binDir, homeDir, configDir, rcloneConfigDir, ephemeralRepoDir}
 }
 
-// Install the symlink that enables git-annex to invoke "rclone gitannex"
+// Install the symlink that enables git-annex to invoke "rclonex gitannex"
 // without explicitly specifying the subcommand.
 func (e *e2eTestingContext) installRcloneGitannexSymlink(t *testing.T) {
 	rcloneBinaryPath, err := exec.LookPath("rclone")
 	require.NoError(t, err)
 	require.NoError(t, os.Symlink(
 		rcloneBinaryPath,
-		filepath.Join(e.binDir, "git-annex-remote-rclone-builtin")))
+		filepath.Join(e.binDir, "git-annex-remote-rclonex-builtin")))
 }
 
-// Install a rclone.conf file in an appropriate location in the fake home
-// directory. The config defines an rclone remote named "MyRcloneRemote" using
+// Install a rclonex.conf file in an appropriate location in the fake home
+// directory. The config defines an rclonex remote named "MyRcloneRemote" using
 // the local backend.
 func (e *e2eTestingContext) installRcloneConfig(t *testing.T) {
-	// Install the rclone.conf file that defines the remote.
-	rcloneConfigPath := filepath.Join(e.rcloneConfigDir, "rclone.conf")
+	// Install the rclonex.conf file that defines the remote.
+	rcloneConfigPath := filepath.Join(e.rcloneConfigDir, "rclonex.conf")
 	rcloneConfigContents := "[MyRcloneRemote]\ntype = local"
 	require.NoError(t, os.WriteFile(rcloneConfigPath, []byte(rcloneConfigContents), 0600))
 }
@@ -154,7 +154,7 @@ func (e *e2eTestingContext) installRcloneConfig(t *testing.T) {
 // runInRepo runs the given command from within the ephemeral repo directory. To
 // prevent accidental changes in the real home directory, it sets the HOME
 // variable to a subdirectory of the temp directory. It also ensures that the
-// git-annex-remote-rclone-builtin symlink will be found by extending the PATH.
+// git-annex-remote-rclonex-builtin symlink will be found by extending the PATH.
 func (e *e2eTestingContext) runInRepo(t *testing.T, command string, args ...string) {
 	if testing.Verbose() {
 		t.Logf("Running %s %v\n", command, args)
@@ -198,11 +198,11 @@ func skipE2eTestIfNecessary(t *testing.T) {
 		t.Skip("Skipping on macOS CI - tests frequently time out")
 	}
 
-	// The code under test runs in a separate rclone subprocess which is not
+	// The code under test runs in a separate rclonex subprocess which is not
 	// built with race instrumentation, so running these tests under the race
 	// detector costs time without adding any race coverage.
 	if israce.Enabled {
-		t.Skip("Skipping because the race detector cannot observe the rclone subprocess")
+		t.Skip("Skipping because the race detector cannot observe the rclonex subprocess")
 	}
 
 	// TODO: Support e2e tests on Windows. Need to evaluate the semantics of the
@@ -220,7 +220,7 @@ func skipE2eTestIfNecessary(t *testing.T) {
 	}
 
 	if err := checkRcloneBinaryVersion(t); err != nil {
-		t.Skipf("Skipping due to rclone version: %s", err)
+		t.Skipf("Skipping due to rclonex version: %s", err)
 	}
 
 	if _, err := exec.LookPath("git-annex"); err != nil {
@@ -229,10 +229,10 @@ func skipE2eTestIfNecessary(t *testing.T) {
 }
 
 // This end-to-end test runs `git annex testremote` in a temporary git repo.
-// This test will be skipped unless the `rclone` binary on PATH reports the
+// This test will be skipped unless the `rclonex` binary on PATH reports the
 // expected version.
 //
-// When run on CI, an rclone binary built from HEAD will be on the PATH. When
+// When run on CI, an rclonex binary built from HEAD will be on the PATH. When
 // running locally, you will likely need to ensure the current binary is on the
 // PATH like so:
 //
@@ -255,7 +255,7 @@ func TestEndToEnd(t *testing.T) {
 			testingContext.createGitRepo(t)
 
 			testingContext.runInRepo(t, "git", "annex", "initremote", "MyTestRemote",
-				"type=external", "externaltype=rclone-builtin", "encryption=none",
+				"type=external", "externaltype=rclonex-builtin", "encryption=none",
 				"rcloneremotename=MyRcloneRemote", "rcloneprefix="+testingContext.ephemeralRepoDir,
 				"rclonelayout="+string(mode))
 
@@ -274,7 +274,7 @@ func TestEndToEnd(t *testing.T) {
 }
 
 // For each layout mode, migrate a single remote from git-annex-remote-rclone
-// to git-annex-remote-rclone-builtin and verify that annexed files remain
+// to git-annex-remote-rclonex-builtin and verify that annexed files remain
 // accessible.
 func TestEndToEndMigration(t *testing.T) {
 	t.Parallel()
@@ -298,7 +298,7 @@ func TestEndToEndMigration(t *testing.T) {
 
 			tc.runInRepo(t,
 				"git", "annex", "initremote", "MigratedRemote",
-				"type=external", "externaltype=rclone", "encryption=none",
+				"type=external", "externaltype=rclonex", "encryption=none",
 				"target=MyRcloneRemote",
 				"rclone_layout="+string(mode),
 				"prefix="+remoteStorage,
@@ -319,7 +319,7 @@ func TestEndToEndMigration(t *testing.T) {
 
 			tc.runInRepo(t,
 				"git", "annex", "enableremote", "MigratedRemote",
-				"externaltype=rclone-builtin",
+				"externaltype=rclonex-builtin",
 				"rcloneremotename=MyRcloneRemote",
 				"rclonelayout="+string(mode),
 				"rcloneprefix="+remoteStorage,
@@ -330,8 +330,8 @@ func TestEndToEndMigration(t *testing.T) {
 	}
 }
 
-// For each layout mode, create two git-annex remotes with externaltype=rclone
-// and externaltype=rclone-builtin respectively. Test that files copied to one
+// For each layout mode, create two git-annex remotes with externaltype=rclonex
+// and externaltype=rclonex-builtin respectively. Test that files copied to one
 // remote are present on the other. Similarly, test that files deleted from one
 // are removed on the other.
 func TestEndToEndRepoLayoutCompat(t *testing.T) {
@@ -356,14 +356,14 @@ func TestEndToEndRepoLayoutCompat(t *testing.T) {
 
 			tc.runInRepo(t,
 				"git", "annex", "initremote", "Control",
-				"type=external", "externaltype=rclone", "encryption=none",
+				"type=external", "externaltype=rclonex", "encryption=none",
 				"target=MyRcloneRemote",
 				"rclone_layout="+string(mode),
 				"prefix="+remoteStorage)
 
 			tc.runInRepo(t,
 				"git", "annex", "initremote", "Experiment",
-				"type=external", "externaltype=rclone-builtin", "encryption=none",
+				"type=external", "externaltype=rclonex-builtin", "encryption=none",
 				"rcloneremotename=MyRcloneRemote",
 				"rclonelayout="+string(mode),
 				"rcloneprefix="+remoteStorage)

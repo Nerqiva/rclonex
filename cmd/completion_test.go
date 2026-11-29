@@ -30,7 +30,7 @@ func TestEnumFlagCompletion(t *testing.T) {
 		{"string", []string{"serve", "--name", ""}, ":0\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			root := &cobra.Command{Use: "rclone"}
+			root := &cobra.Command{Use: "rclonex"}
 			serve := &cobra.Command{Use: "serve"}
 			http := &cobra.Command{Use: "http", Run: func(*cobra.Command, []string) {}}
 			local := vfscommon.CacheModeOff
@@ -64,7 +64,7 @@ func TestEnumGlobalFlagCompletion(t *testing.T) {
 	t.Cleanup(func() { pflag.CommandLine = previous })
 	level := fs.LogLevelNotice
 	pflag.CommandLine.Var(&level, "log-level", "Log level")
-	root := &cobra.Command{Use: "rclone"}
+	root := &cobra.Command{Use: "rclonex"}
 	root.AddCommand(&cobra.Command{Use: "copy", Run: func(*cobra.Command, []string) {}})
 	require.NoError(t, registerEnumFlagCompletions(root))
 	var out bytes.Buffer
@@ -76,7 +76,7 @@ func TestEnumGlobalFlagCompletion(t *testing.T) {
 }
 
 func TestEnumFlagCompletionHidden(t *testing.T) {
-	root := &cobra.Command{Use: "rclone"}
+	root := &cobra.Command{Use: "rclonex"}
 	mode := vfscommon.CacheModeOff
 	root.Flags().Var(&mode, "hidden-mode", "Hidden mode")
 	require.NoError(t, root.Flags().MarkHidden("hidden-mode"))

@@ -35,7 +35,7 @@ var commandDefinition = &cobra.Command{
 	Short: `Move files from source to dest.`,
 	// Warning! "|" will be replaced by backticks below
 	Long: strings.ReplaceAll(`Moves the contents of the source directory to the destination
-directory. Rclone will error if the source and destination overlap and
+directory. Rclonex will error if the source and destination overlap and
 the remote does not support a server-side directory move operation.
 
 To move single files, use the [moveto](/commands/rclone_moveto/)
@@ -55,11 +55,11 @@ If you want to delete empty source directories after move, use the
 |--delete-empty-src-dirs| flag.
 
 See the [--no-traverse](/docs/#no-traverse) option for controlling
-whether rclone lists the destination directory or not.  Supplying this
+whether rclonex lists the destination directory or not.  Supplying this
 option when moving a small number of files into a large destination
 can speed transfers up greatly.
 
-Rclone will sync the modification times of files and directories if
+Rclonex will sync the modification times of files and directories if
 the backend supports it. If metadata syncing is required then use the
 |--metadata| flag.
 

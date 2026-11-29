@@ -43,7 +43,7 @@ want to delete files from destination, use the
 |--dry-run| or the |--interactive|/|i| flag.
 
 |||sh
-rclone sync --interactive SOURCE remote:DESTINATION
+rclonex sync --interactive SOURCE remote:DESTINATION
 |||
 
 Files in the destination won't be deleted if there were any errors at any
@@ -65,7 +65,7 @@ the destination from the sync with a filter rule or by putting an
 exclude-if-present file inside the destination directory and sync to a
 destination that is inside the source directory.
 
-Rclone will sync the modification times of files and directories if
+Rclonex will sync the modification times of files and directories if
 the backend supports it. If metadata syncing is required then use the
 |--metadata| flag.
 
@@ -75,7 +75,7 @@ for more info.
 
 **Note**: Use the |-P|/|--progress| flag to view real-time transfer statistics
 
-**Note**: Use the |rclone dedupe| command to deal with "Duplicate
+**Note**: Use the |rclonex dedupe| command to deal with "Duplicate
 object/directory found in source/destination - ignoring" errors.
 See [this forum post](https://forum.rclone.org/t/sync-not-clearing-duplicates/14372)
 for more info.

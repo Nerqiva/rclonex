@@ -1,6 +1,6 @@
 `serve s3` implements a basic s3 server that serves a remote via s3.
 This can be viewed with an s3 client, or you can make an [s3 type
-remote](/s3/) to read and write to it with rclone.
+remote](/s3/) to read and write to it with rclonex.
 
 `serve s3` is considered **Experimental** so use with care.
 
@@ -28,7 +28,7 @@ as a matter of course, but a header added after signing (for example
 by a proxy in front of the server, or `x-amz-meta-*` headers sent
 with a presigned URL which only signs the host) is refused.
 
-Like all rclone flags `--auth-key` can be set via environment
+Like all rclonex flags `--auth-key` can be set via environment
 variables, in this case `RCLONE_AUTH_KEY`. Since this flag can be
 repeated, the input to `RCLONE_AUTH_KEY` is CSV encoded. Because the
 `accessKey,secretKey` has a comma in, this means it needs to be in
@@ -36,14 +36,14 @@ quotes.
 
 ```console
 export RCLONE_AUTH_KEY='"user,pass"'
-rclone serve s3 ...
+rclonex serve s3 ...
 ```
 
 Or to supply multiple identities:
 
 ```console
 export RCLONE_AUTH_KEY='"user1,pass1","user2,pass2"'
-rclone serve s3 ...
+rclonex serve s3 ...
 ```
 
 Setting this variable without quotes will produce an error.
@@ -77,14 +77,14 @@ For a simple set up, to serve `remote:path` over s3, run the server
 like this:
 
 ```console
-rclone serve s3 --auth-key ACCESS_KEY_ID,SECRET_ACCESS_KEY remote:path
+rclonex serve s3 --auth-key ACCESS_KEY_ID,SECRET_ACCESS_KEY remote:path
 ```
 
 For example, to use a simple folder in the filesystem, run the server
 with a command like this:
 
 ```console
-rclone serve s3 --auth-key ACCESS_KEY_ID,SECRET_ACCESS_KEY local:/path/to/folder
+rclonex serve s3 --auth-key ACCESS_KEY_ID,SECRET_ACCESS_KEY local:/path/to/folder
 ```
 
 The `rclone.conf` for the server could look like this:
@@ -96,10 +96,10 @@ type = local
 
 The `local` configuration is optional though. If you run the server with a
 `remote:path` like `/path/to/folder` (without the `local:` prefix and without an
-`rclone.conf` file), rclone will fall back to a default configuration, which
+`rclone.conf` file), rclonex will fall back to a default configuration, which
 will be visible as a warning in the logs. But it will run nonetheless.
 
-This will be compatible with an rclone (client) remote configuration which
+This will be compatible with an rclonex (client) remote configuration which
 is defined like this:
 
 ```ini
@@ -196,7 +196,7 @@ remote as if it had completed.
   (except on the few remotes with no server-side move or copy, as
   above).
 - Multipart uploads go through the VFS like any other upload, so they
-  show in rclone's transfer stats and obey `--bwlimit`.
+  show in rclonex's transfer stats and obey `--bwlimit`.
 - Backend-agnostic - it only needs the remote to support a server-side
   move or copy for the rename into place, which nearly all do; a remote
   without streaming upload support spools to local disk as above.
@@ -316,13 +316,13 @@ temporary object never holds acknowledged data - uploads whose
 temporary object survived were never confirmed to the client - so old
 ones are safe to delete:
 
-    rclone delete --min-age 24h --include ".rclone_temp_*" remote:path
+    rclonex delete --min-age 24h --include ".rclone_temp_*" remote:path
 
 The `--min-age` protects uploads which are still in progress: make sure
 it is longer than your longest upload, especially if several `serve s3`
 instances share the same remote.
 
-rclone v1.75 named its temporary multipart objects
+rclonex v1.75 named its temporary multipart objects
 `.rclone_multipart_upload_*`; leftovers from an older server are also
 hidden from listings and can be cleaned up the same way.
 
@@ -417,7 +417,7 @@ others uploading, which means the memory use grows with the number of
 users. To limit it, lower
 `--multipart-max-uploads`, the remote's chunk size or upload
 concurrency, or set `--max-buffer-memory` to limit the memory used by
-the buffers of all uploads to remotes which use rclone's buffer pool
+the buffers of all uploads to remotes which use rclonex's buffer pool
 (including `s3`, `azureblob` and `b2`). Buffered multipart parts come
 from the same pool, so if you set `--max-buffer-memory` make it
 comfortably bigger than `--multipart-streaming-buffer-total` times the
@@ -435,13 +435,13 @@ These goals explain many of the limitations below.
 
 - **Objects are plain files on the remote.** A bucket is a directory
   in the root and a key is a path in it, so the remote stays usable by
-  other tools, such as `rclone mount` or `rclone sync`. So keys must
+  other tools, such as `rclonex mount` or `rclonex sync`. So keys must
   be paths (see [Object names](#object-names)).
 - **No database.** `serve s3` stores nothing but the objects. What the
   remote can't hold, such as user metadata, tags, the MD5 `ETag` of an
   object on a remote without MD5 and the directory markers put, is
   kept in memory as a best effort, and lost on restart.
-- **Works with any rclone remote.** What `serve s3` can do depends on
+- **Works with any rclonex remote.** What `serve s3` can do depends on
   what the remote supports, such as the hashes used for `ETag`s and
   modification times, rather than needing a particular backend.
 - **Bounded memory.** Uploads, including multipart uploads, are
@@ -456,7 +456,7 @@ These goals explain many of the limitations below.
 - **A storage gateway, not a full S3.** `serve s3` implements the parts
   of the S3 API clients use to store and fetch objects. Versioning,
   ACLs, bucket policies, lifecycle rules and the like are out of scope.
-- **Compatible with rclone's s3 backend.** This includes its directory
+- **Compatible with rclonex's s3 backend.** This includes its directory
   markers, which the tests check.
 
 ### Bugs
@@ -472,15 +472,15 @@ ignore all files in the root. You can use `CreateBucket` to create
 folders under the root, and put a directory marker to create an empty
 folder below them (see [Object names](#object-names)).
 
-When using `PutObject` or `DeleteObject`, rclone will automatically
+When using `PutObject` or `DeleteObject`, rclonex will automatically
 create or clean up empty folders. If you don't want to clean up empty
 folders automatically, use `--directory-markers` (see [Object
 names](#object-names)). The deprecated `--no-cleanup` does the same.
 
-When using `ListObjects` with the delimiter `/`, rclone lists the
+When using `ListObjects` with the delimiter `/`, rclonex lists the
 directory the prefix is in, showing its subdirectories as common
 prefixes, including empty ones. Without a delimiter the listing is
-recursive: rclone walks the directory tree below the prefix, reading
+recursive: rclonex walks the directory tree below the prefix, reading
 only as many directories as it needs to fill each page, and lists
 empty directories as their directory markers (see below). Any other
 delimiter is supported too, but needs the whole directory tree below
@@ -500,7 +500,7 @@ some other way. If the remote doesn't support the `--etag-hash`,
 objects have no `ETag` so `If-Match` with an `ETag` always fails.
 
 Metadata will only be saved in memory (see [Design
-goals](#design-goals)) other than the rclone `mtime` metadata which
+goals](#design-goals)) other than the rclonex `mtime` metadata which
 will be set as the modification time of the file. The
 metadata of at most `--metadata-max-objects` objects (default `100000`,
 `0` for no limit) of each user (each access key) is kept; after that
@@ -536,7 +536,7 @@ last key below it is deleted.
 
 With `--directory-markers` every directory is listed as a directory
 marker, so the markers are listed after a restart too, as needed by
-clients which rely on them, such as rclone's s3 backend with
+clients which rely on them, such as rclonex's s3 backend with
 `--s3-directory-markers`. As every directory has a marker, a directory
 isn't removed when the last key below it is deleted. Deleting the
 marker of a directory which holds other keys stops it being listed,

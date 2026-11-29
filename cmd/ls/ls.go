@@ -24,7 +24,7 @@ readable format with size and path. Recurses by default.
 E.g.
 
 ` + "```console" + `
-$ rclone ls swift:bucket
+$ rclonex ls swift:bucket
     60295 bevajer5jef
     90613 canole
     94467 diwogej7

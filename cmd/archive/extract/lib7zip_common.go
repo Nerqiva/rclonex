@@ -43,7 +43,7 @@ type lib7zipArgs struct {
 }
 
 // lib7zipSupportsPassword reports whether password extraction is allowed for
-// this archive name. Rclone only accepts passwords for RAR and 7z archives.
+// this archive name. Rclonex only accepts passwords for RAR and 7z archives.
 func lib7zipSupportsPassword(name string) bool {
 	lower := strings.ToLower(name)
 	if strings.HasSuffix(lower, ".7z") || strings.HasSuffix(lower, ".7z.001") {

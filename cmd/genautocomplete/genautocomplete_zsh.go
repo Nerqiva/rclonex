@@ -15,14 +15,14 @@ func init() {
 
 var zshCommandDefinition = &cobra.Command{
 	Use:   "zsh [output_file]",
-	Short: `Output zsh completion script for rclone.`,
-	Long: `Generates a zsh autocompletion script for rclone.
+	Short: `Output zsh completion script for rclonex.`,
+	Long: `Generates a zsh autocompletion script for rclonex.
 
 This writes to /usr/share/zsh/vendor-completions/_rclone by default so will
 probably need to be run with sudo or as root, e.g.
 
 ` + "```console" + `
-sudo rclone completion zsh
+sudo rclonex completion zsh
 ` + "```" + `
 
 Logout and login again to use the autocompletion scripts, or source

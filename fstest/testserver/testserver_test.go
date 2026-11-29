@@ -34,15 +34,15 @@ esac
 
 func TestStartWrapped(t *testing.T) {
 	stopped := setupFakeServer(t)
-	t.Setenv("RCLONE_CONFIG_TESTFAKE_TYPE", "")
-	t.Setenv("RCLONE_CONFIG_TESTWRAP_TYPE", "chunker")
-	t.Setenv("RCLONE_CONFIG_TESTWRAP_REMOTE", "TestFake:")
-	t.Setenv("RCLONE_CONFIG_TESTWRAPWRAP_TYPE", "crypt")
-	t.Setenv("RCLONE_CONFIG_TESTWRAPWRAP_REMOTE", "TestWrap:sub/dir")
+	t.Setenv("RCLONEX_CONFIG_TESTFAKE_TYPE", "")
+	t.Setenv("RCLONEX_CONFIG_TESTWRAP_TYPE", "chunker")
+	t.Setenv("RCLONEX_CONFIG_TESTWRAP_REMOTE", "TestFake:")
+	t.Setenv("RCLONEX_CONFIG_TESTWRAPWRAP_TYPE", "crypt")
+	t.Setenv("RCLONEX_CONFIG_TESTWRAPWRAP_REMOTE", "TestWrap:sub/dir")
 
 	finish, err := Start("TestWrapWrap:")
 	require.NoError(t, err)
-	assert.Equal(t, "memory", os.Getenv("RCLONE_CONFIG_TESTFAKE_TYPE"))
+	assert.Equal(t, "memory", os.Getenv("RCLONEX_CONFIG_TESTFAKE_TYPE"))
 	assert.NoFileExists(t, stopped)
 
 	finish()
@@ -51,8 +51,8 @@ func TestStartWrapped(t *testing.T) {
 
 func TestStartWrappedLoop(t *testing.T) {
 	stopped := setupFakeServer(t)
-	t.Setenv("RCLONE_CONFIG_TESTLOOP_TYPE", "chunker")
-	t.Setenv("RCLONE_CONFIG_TESTLOOP_REMOTE", "TestLoop:")
+	t.Setenv("RCLONEX_CONFIG_TESTLOOP_TYPE", "chunker")
+	t.Setenv("RCLONEX_CONFIG_TESTLOOP_REMOTE", "TestLoop:")
 
 	finish, err := Start("TestLoop:")
 	require.NoError(t, err)

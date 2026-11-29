@@ -48,9 +48,9 @@ LINTTAGS=--build-tags "$(GOTAGS)"
 endif
 LDFLAGS=--ldflags "-s -X github.com/rclone/rclone/fs.Version=$(TAG)"
 
-.PHONY: rclone test_all vars version fetch-gui fetch-gui-and-commit
+.PHONY: rclonex test_all vars version fetch-gui fetch-gui-and-commit
 
-rclone:
+rclonex:
 ifeq ($(GO_OS),windows)
 	go run bin/resource_windows.go -version $(TAG) -syso resource_windows_`go env GOARCH`.syso
 endif
@@ -59,8 +59,8 @@ ifeq ($(GO_OS),windows)
 	rm resource_windows_`go env GOARCH`.syso
 endif
 	mkdir -p `go env GOPATH`/bin/
-	cp -av rclone`go env GOEXE` `go env GOPATH`/bin/rclone`go env GOEXE`.new
-	mv -v `go env GOPATH`/bin/rclone`go env GOEXE`.new `go env GOPATH`/bin/rclone`go env GOEXE`
+	cp -av rclonex`go env GOEXE` `go env GOPATH`/bin/rclonex`go env GOEXE`.new
+	mv -v `go env GOPATH`/bin/rclonex`go env GOEXE`.new `go env GOPATH`/bin/rclonex`go env GOEXE`
 
 fetch-gui:
 	$(SHELL) ./bin/fetch-gui-dist.sh
@@ -91,7 +91,7 @@ version:
 	@echo '$(TAG)'
 
 # Full suite of integration tests
-test:	rclone test_all
+test:	rclonex test_all
 	-test_all 2>&1 | tee test_all.log
 	@echo "Written logs in test_all.log"
 
@@ -101,16 +101,16 @@ test:	rclone test_all
 # cmd/gitannex end to end tests can take longer than that on slow CI
 # runners.
 quicktest:
-	RCLONE_CONFIG="/notfound" go test $(LDFLAGS) $(BUILDTAGS) -timeout 20m ./...
+	RCLONEX_CONFIG="/notfound" go test $(LDFLAGS) $(BUILDTAGS) -timeout 20m ./...
 
 racequicktest:
-	RCLONE_CONFIG="/notfound" go test $(LDFLAGS) $(BUILDTAGS) -cpu=2 -race -timeout 20m ./...
+	RCLONEX_CONFIG="/notfound" go test $(LDFLAGS) $(BUILDTAGS) -cpu=2 -race -timeout 20m ./...
 
 compiletest:
-	RCLONE_CONFIG="/notfound" go test $(LDFLAGS) $(BUILDTAGS) -run XXX ./...
+	RCLONEX_CONFIG="/notfound" go test $(LDFLAGS) $(BUILDTAGS) -run XXX ./...
 
 # Do source code quality checks
-check:	rclone
+check:	rclonex
 	@echo "-- START CODE QUALITY REPORT -------------------------------"
 	@golangci-lint run $(LINTTAGS) ./...
 	@bin/markdown-lint
@@ -162,10 +162,10 @@ update:
 tidy:
 	go mod tidy
 
-doc:	rclone.1 MANUAL.html MANUAL.txt rcdocs commanddocs
+doc:	rclonex.1 MANUAL.html MANUAL.txt rcdocs commanddocs
 
-rclone.1:	MANUAL.md
-	pandoc -s --from markdown-smart --to man MANUAL.md -o rclone.1
+rclonex.1:	MANUAL.md
+	pandoc -s --from markdown-smart --to man MANUAL.md -o rclonex.1
 
 MANUAL.md:	bin/make_manual.py docs/content/*.md commanddocs backenddocs rcdocs
 	./bin/make_manual.py
@@ -176,31 +176,31 @@ MANUAL.html:	MANUAL.md
 MANUAL.txt:	MANUAL.md
 	pandoc -s --from markdown-smart --to plain MANUAL.md -o MANUAL.txt
 
-commanddocs: rclone
+commanddocs: rclonex
 	go generate ./lib/transform
 	go generate ./cmd/bisync
-	-@rmdir -p '$$HOME/.config/rclone'
-	XDG_CACHE_HOME="" XDG_CONFIG_HOME="" HOME="\$$HOME" USER="\$$USER" rclone gendocs --config=/notfound docs/content/
+	-@rmdir -p '$$HOME/.config/rclonex'
+	XDG_CACHE_HOME="" XDG_CONFIG_HOME="" HOME="\$$HOME" USER="\$$USER" rclonex gendocs --config=/notfound docs/content/
 	@[ ! -e '$$HOME' ] || (echo 'Error: created unwanted directory named $$HOME' && exit 1)
 	go run bin/make_bisync_docs.go ./docs/content/
 
-backenddocs: rclone bin/make_backend_docs.py
-	-@rmdir -p '$$HOME/.config/rclone'
+backenddocs: rclonex bin/make_backend_docs.py
+	-@rmdir -p '$$HOME/.config/rclonex'
 	XDG_CACHE_HOME="" XDG_CONFIG_HOME="" HOME="\$$HOME" USER="\$$USER" ./bin/make_backend_docs.py
 	@[ ! -e '$$HOME' ] || (echo 'Error: created unwanted directory named $$HOME' && exit 1)
 
-rcdocs: rclone
+rcdocs: rclonex
 	bin/make_rc_docs.sh
 
-install: rclone
+install: rclonex
 	install -d ${DESTDIR}/usr/bin
-	install ${GOPATH}/bin/rclone ${DESTDIR}/usr/bin
+	install ${GOPATH}/bin/rclonex ${DESTDIR}/usr/bin
 
 clean:
 	go clean ./...
 	find . -name \*~ | xargs -r rm -f
 	rm -rf build docs/public
-	rm -f rclone fs/operations/operations.test fs/sync/sync.test fs/test_all.log test.log
+	rm -f rclonex fs/operations/operations.test fs/sync/sync.test fs/test_all.log test.log
 
 website:
 	rm -rf docs/public
@@ -208,26 +208,26 @@ website:
 	@if grep -R "raw HTML omitted" docs/public ; then echo "ERROR: found unescaped HTML - fix the markdown source" ; fi
 
 upload_website:	website
-	rclone -v sync docs/public www.rclone.org:
+	rclonex -v sync docs/public www.rclone.org:
 
 upload_test_website:	website
-	rclone -P sync docs/public test-rclone-org:
+	rclonex -P sync docs/public test-rclone-org:
 
 validate_website: website
 	find docs/public -type f -name "*.html" | xargs tidy --mute-id yes -errors --gnu-emacs yes --drop-empty-elements no --warn-proprietary-attributes no --mute MISMATCHED_ATTRIBUTE_WARN
 
 tarball:
-	git archive -9 --format=tar.gz --prefix=rclone-$(TAG)/ -o build/rclone-$(TAG).tar.gz $(TAG)
+	git archive -9 --format=tar.gz --prefix=rclonex-$(TAG)/ -o build/rclonex-$(TAG).tar.gz $(TAG)
 
 vendorball:
 	go mod vendor
-	tar -zcf build/rclone-$(TAG)-vendor.tar.gz vendor
+	tar -zcf build/rclonex-$(TAG)-vendor.tar.gz vendor
 	rm -rf vendor
 
 sign_upload:
-	cd build && md5sum rclone-v* | gpg --clearsign > MD5SUMS
-	cd build && sha1sum rclone-v* | gpg --clearsign > SHA1SUMS
-	cd build && sha256sum rclone-v* | gpg --clearsign > SHA256SUMS
+	cd build && md5sum rclonex-v* | gpg --clearsign > MD5SUMS
+	cd build && sha1sum rclonex-v* | gpg --clearsign > SHA1SUMS
+	cd build && sha256sum rclonex-v* | gpg --clearsign > SHA256SUMS
 
 check_sign:
 	cd build && gpg --verify MD5SUMS && gpg --decrypt MD5SUMS | md5sum -c
@@ -235,9 +235,9 @@ check_sign:
 	cd build && gpg --verify SHA256SUMS && gpg --decrypt SHA256SUMS | sha256sum -c
 
 upload:
-	rclone -P copy build/ downloads.rclone.org:/$(TAG)
-	rclone lsf build --files-only --include '*.{zip,deb,rpm}' --include version.txt | xargs -i bash -c 'i={}; j="$$i"; [[ $$i =~ (.*)(-v[0-9\.]+-)(.*) ]] && j=$${BASH_REMATCH[1]}-current-$${BASH_REMATCH[3]}; rclone copyto -v "downloads.rclone.org:/$(TAG)/$$i" "downloads.rclone.org:/$$j"'
-	rclone -P index downloads.rclone.org: --changed /$(TAG)/ --checkers 16 --output index.html=html --output index.json=caddy --header-upload "Cache-Control: public, max-age=60" --exclude /favicon.ico
+	rclonex -P copy build/ downloads.rclone.org:/$(TAG)
+	rclonex lsf build --files-only --include '*.{zip,deb,rpm}' --include version.txt | xargs -i bash -c 'i={}; j="$$i"; [[ $$i =~ (.*)(-v[0-9\.]+-)(.*) ]] && j=$${BASH_REMATCH[1]}-current-$${BASH_REMATCH[3]}; rclonex copyto -v "downloads.rclone.org:/$(TAG)/$$i" "downloads.rclone.org:/$$j"'
+	rclonex -P index downloads.rclone.org: --changed /$(TAG)/ --checkers 16 --output index.html=html --output index.json=caddy --header-upload "Cache-Control: public, max-age=60" --exclude /favicon.ico
 
 upload_github:
 	./bin/upload-github $(TAG)
@@ -247,14 +247,14 @@ cross:	doc
 
 beta:
 	go run bin/cross-compile.go $(BUILD_FLAGS) $(BUILDTAGS) $(BUILD_ARGS) $(TAG)
-	rclone -v copy build/ pub.rclone.org:/$(TAG)
+	rclonex -v copy build/ pub.rclone.org:/$(TAG)
 	@echo Beta release ready at https://pub.rclone.org/$(TAG)/
 
 privatebeta:
 	go run bin/cross-compile.go $(BUILD_FLAGS) $(BUILDTAGS) $(BUILD_ARGS) -include '^(darwin|windows|linux)/(arm64|amd64)$$' $(TAG)
-	rclone -Pv copy build/ private-downloads:/beta/$(TAG)
+	rclonex -Pv copy build/ private-downloads:/beta/$(TAG)
 	@echo Private beta release ready at private-downloads:/beta/$(TAG)/
-	rclone link private-downloads:/beta/$(TAG)
+	rclonex link private-downloads:/beta/$(TAG)
 
 log_since_last_release:
 	git log $(LAST_TAG)..
@@ -266,26 +266,26 @@ ci_upload:
 	sudo chown -R $$USER build
 	find build -type l -delete
 	gzip -r9v build
-	./rclone --no-check-dest --config bin/ci.rclone.conf -v copy build/ $(BETA_UPLOAD)/testbuilds
+	./rclonex --no-check-dest --config bin/ci.rclone.conf -v copy build/ $(BETA_UPLOAD)/testbuilds
 ifeq ($(or $(BRANCH_PATH),$(RELEASE_TAG)),)
-	./rclone --no-check-dest --config bin/ci.rclone.conf -v copy build/ $(BETA_UPLOAD_ROOT)/test/testbuilds-latest
+	./rclonex --no-check-dest --config bin/ci.rclone.conf -v copy build/ $(BETA_UPLOAD_ROOT)/test/testbuilds-latest
 endif
-	./rclone $(BETA_INDEX) --changed $(BETA_PATH)/testbuilds/ $(if $(or $(BRANCH_PATH),$(RELEASE_TAG)),,--changed test/testbuilds-latest/)
+	./rclonex $(BETA_INDEX) --changed $(BETA_PATH)/testbuilds/ $(if $(or $(BRANCH_PATH),$(RELEASE_TAG)),,--changed test/testbuilds-latest/)
 	@echo Beta release ready at $(BETA_URL)/testbuilds
 
 ci_beta:
 	git log $(LAST_TAG).. > /tmp/git-log.txt
 	go run bin/cross-compile.go -release beta-latest -git-log /tmp/git-log.txt $(BUILD_FLAGS) $(BUILDTAGS) $(BUILD_ARGS) $(TAG)
-	rclone --no-check-dest --config bin/ci.rclone.conf -v copy --exclude '*beta-latest*' build/ $(BETA_UPLOAD)
+	rclonex --no-check-dest --config bin/ci.rclone.conf -v copy --exclude '*beta-latest*' build/ $(BETA_UPLOAD)
 ifeq ($(or $(BRANCH_PATH),$(RELEASE_TAG)),)
-	rclone --no-check-dest --config bin/ci.rclone.conf -v copy --include '*beta-latest*' --include version.txt build/ $(BETA_UPLOAD_ROOT)$(BETA_SUBDIR)
+	rclonex --no-check-dest --config bin/ci.rclone.conf -v copy --include '*beta-latest*' --include version.txt build/ $(BETA_UPLOAD_ROOT)$(BETA_SUBDIR)
 endif
-	rclone $(BETA_INDEX) --changed $(BETA_PATH)/ $(if $(or $(BRANCH_PATH),$(RELEASE_TAG)),,$(if $(BETA_SUBDIR),--changed $(BETA_SUBDIR)/))
+	rclonex $(BETA_INDEX) --changed $(BETA_PATH)/ $(if $(or $(BRANCH_PATH),$(RELEASE_TAG)),,$(if $(BETA_SUBDIR),--changed $(BETA_SUBDIR)/))
 	@echo Beta release ready at $(BETA_URL)
 
 # Fetch the binary builds from GitHub actions
 fetch_binaries:
-	rclone -P sync --exclude "/testbuilds/**" --exclude "/index.{html,json}" --delete-excluded $(BETA_UPLOAD) build/
+	rclonex -P sync --exclude "/testbuilds/**" --exclude "/index.{html,json}" --delete-excluded $(BETA_UPLOAD) build/
 
 serve:	website
 	cd docs && hugo server --logLevel info -w --disableFastRender --ignoreCache
@@ -316,7 +316,7 @@ startdev:
 	fi; \
 	echo "Version is $(VERSION)"; \
 	echo "Next version is $$next"; \
-	echo -e "package fs\n\n// VersionTag of rclone\nvar VersionTag = \"$$next\"\n" | gofmt > fs/versiontag.go; \
+	echo -e "package fs\n\n// VersionTag of rclonex\nvar VersionTag = \"$$next\"\n" | gofmt > fs/versiontag.go; \
 	echo -n "$$next" > docs/layouts/partials/version.html; \
 	echo "$$next" > VERSION; \
 	git commit -m "Start $$next-DEV development" fs/versiontag.go VERSION docs/layouts/partials/version.html
@@ -324,7 +324,7 @@ startdev:
 startstable: startdev
 
 winzip:
-	zip -9 rclone-$(TAG).zip rclone.exe
+	zip -9 rclonex-$(TAG).zip rclonex.exe
 
 # docker volume plugin
 PLUGIN_USER ?= rclone
