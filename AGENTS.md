@@ -145,4 +145,7 @@ This is the `rclonex` fork. `main` tracks upstream `master` plus rclonex changes
 - The build and release jobs publish the bumped commit as an alpha prerelease, recreate its tag, and force-copy `main` to `release/<version>` (e.g. `release/v2026.11.27.1-alpha`), so the version branch mirrors `main`. Existing full releases are never touched by this path.
 - A tag pushed on a `release/<tag>` branch publishes that tag; re-runs only refresh its assets.
 
+The GitHub Actions release job adds a version commit to `main` after each
+push. Fetch and rebase onto `origin/main` before the next push.
+
 Agents never bump `VERSION` or `fs/versiontag.go` by hand. Versions with a suffix (e.g. `-alpha`) are GitHub pre-releases. The install script selects the newest rclonex pre-release from the releases API. The workflow list in the Actions tab is named for readability (`RcloneX: Test, Build & Release` is the fork's own CI).
