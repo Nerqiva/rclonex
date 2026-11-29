@@ -12,6 +12,7 @@ import (
 	"github.com/mholt/archives"
 	"github.com/rclone/rclone/cmd"
 	"github.com/rclone/rclone/cmd/archive"
+	"github.com/rclone/rclone/cmd/archive/extract"
 	"github.com/rclone/rclone/fs"
 	"github.com/rclone/rclone/fs/accounting"
 	"github.com/rclone/rclone/fs/config/flags"
@@ -151,27 +152,31 @@ func ArchiveList(ctx context.Context, src fs.Fs, srcFile string, listFn archives
 		return fmt.Errorf("source is not a file, %w", err)
 	}
 	fs.Debugf(nil, "Source archive file: %s/%s", src.Root(), srcFile)
-	// start accounting
-	tr := accounting.Stats(ctx).NewTransfer(srcObj, nil)
-	defer func() {
-		tr.Done(ctx, err)
-	}()
-	// open source
 	var options []fs.OpenOption
 	for _, option := range fs.GetConfig(ctx).DownloadHeaders {
 		options = append(options, option)
 	}
-	in0, err := operations.Open(ctx, srcObj, options...)
-	if err != nil {
-		return fmt.Errorf("failed to open file %s: %w", srcFile, err)
-	}
-	// account and buffer the transfer
-	// in = tr.Account(ctx, in).WithBuffer()
-	acc := tr.Account(ctx, in0)
-	in, err := acc.WithReadAtSeeker()
+	set, isVolumeSet, err := extract.OpenArchiveSet(ctx, src, srcFile, options...)
 	if err != nil {
 		return err
 	}
+	in := set.Reader
+	tr := set.Transfer
+	if !isVolumeSet {
+		tr = accounting.Stats(ctx).NewTransfer(srcObj, nil)
+		in0, openErr := operations.Open(ctx, srcObj, options...)
+		if openErr != nil {
+			return fmt.Errorf("failed to open file %s: %w", srcFile, openErr)
+		}
+		acc := tr.Account(ctx, in0)
+		in, err = acc.WithReadAtSeeker()
+		if err != nil {
+			return err
+		}
+	}
+	defer func() {
+		tr.Done(ctx, err)
+	}()
 	// identify format
 	format, _, err := archives.Identify(ctx, "", in)
 
@@ -179,6 +184,14 @@ func ArchiveList(ctx context.Context, src fs.Fs, srcFile string, listFn archives
 		return fmt.Errorf("failed to open check file type, %w", err)
 	}
 	fs.Debugf(nil, "Listing %s/%s, format %s", src.Root(), srcFile, strings.TrimPrefix(format.Extension(), "."))
+	if isVolumeSet {
+		if r, ok := format.(archives.Rar); ok {
+			tr.Reset(ctx)
+			r.Name = srcFile
+			r.FS = set.VolumeFS
+			format = r
+		}
+	}
 	// check if extract is supported by format
 	ex, isExtract := format.(archives.Extraction)
 	if !isExtract {

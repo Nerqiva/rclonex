@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	iofs "io/fs"
 	"path"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rclone/rclone/fs"
 	"github.com/rclone/rclone/fs/accounting"
@@ -59,6 +61,14 @@ func (v archiveVolumeScheme) name(i int) string {
 		}
 		return fmt.Sprintf("%s.r%02d", v.base, i-2)
 	}
+}
+
+func (v archiveVolumeScheme) setName() string {
+	name := path.Base(v.base)
+	if v.kind != "7z" {
+		name += ".rar"
+	}
+	return name
 }
 
 // collectArchiveVolumes collects the volumes comprising the archive whose
@@ -213,4 +223,131 @@ func (r *concatVolumesReader) Read(p []byte) (int, error) {
 // Close closes the reader; the per-volume readers hold no open handles.
 func (r *concatVolumesReader) Close() error {
 	return nil
+}
+
+type archiveSetReader struct{ *windowedReader }
+
+func (r *archiveSetReader) Close() error { return nil }
+
+// remoteFS exposes an rclone Fs as an io/fs.FS so rardecode can open archive
+// volumes by name. Missing volumes are reported as iofs.ErrNotExist so the
+// decoder can detect the end of a set.
+type remoteFS struct {
+	ctx     context.Context
+	f       fs.Fs
+	acc     *accounting.Transfer
+	options []fs.OpenOption
+}
+
+// Open opens the named volume on the remote.
+func (r remoteFS) Open(name string) (iofs.File, error) {
+	clean := path.Clean(name)
+	switch {
+	case clean == ".", strings.HasPrefix(clean, "/"), clean == "..", strings.HasPrefix(clean, "../"):
+		return nil, &iofs.PathError{Op: "open", Path: name, Err: iofs.ErrInvalid}
+	}
+	obj, err := r.f.NewObject(r.ctx, clean)
+	if err != nil {
+		if errors.Is(err, fs.ErrorObjectNotFound) {
+			return nil, &iofs.PathError{Op: "open", Path: name, Err: iofs.ErrNotExist}
+		}
+		return nil, &iofs.PathError{Op: "open", Path: name, Err: err}
+	}
+	rc, err := obj.Open(r.ctx, r.options...)
+	if err != nil {
+		return nil, &iofs.PathError{Op: "open", Path: name, Err: err}
+	}
+	if r.acc != nil {
+		rc = r.acc.Account(r.ctx, rc)
+	}
+	return &remoteFile{ctx: r.ctx, name: path.Base(clean), obj: obj, rc: rc, size: obj.Size()}, nil
+}
+
+type remoteFile struct {
+	ctx  context.Context
+	name string
+	obj  fs.Object
+	rc   io.ReadCloser
+	size int64
+}
+
+// Read reads bytes from the volume.
+func (f *remoteFile) Read(p []byte) (int, error) { return f.rc.Read(p) }
+
+// Close closes the volume.
+func (f *remoteFile) Close() error { return f.rc.Close() }
+
+// Stat returns the volume's file info.
+func (f *remoteFile) Stat() (iofs.FileInfo, error) {
+	if f.size < 0 {
+		return nil, fmt.Errorf("volume %q has unknown size", f.name)
+	}
+	return remoteFileInfo{name: f.name, size: f.size, modTime: f.obj.ModTime(f.ctx)}, nil
+}
+
+type remoteFileInfo struct {
+	name    string
+	size    int64
+	modTime time.Time
+}
+
+// Name returns the base name of the volume.
+func (i remoteFileInfo) Name() string { return i.name }
+
+// Size returns the size of the volume in bytes.
+func (i remoteFileInfo) Size() int64 { return i.size }
+
+// Mode returns the volume's mode.
+func (i remoteFileInfo) Mode() iofs.FileMode { return 0o444 }
+
+// ModTime returns the volume's modification time.
+func (i remoteFileInfo) ModTime() time.Time { return i.modTime }
+
+// IsDir reports whether the volume is a directory.
+func (i remoteFileInfo) IsDir() bool { return false }
+
+// Sys returns nil.
+func (i remoteFileInfo) Sys() any { return nil }
+
+// ArchiveSet is a multi-volume archive presented as one archive.
+type ArchiveSet struct {
+	// Reader reads the concatenated volumes as one ranged stream.
+	Reader accounting.AccountReadAtSeeker
+	// Transfer is sized to the whole set.
+	Transfer *accounting.Transfer
+	// VolumeFS opens individual volumes by name.
+	VolumeFS iofs.FS
+	// Name is the name of the set.
+	Name string
+	// Size is the total size of the volumes.
+	Size int64
+}
+
+// OpenArchiveSet opens the volume set beginning at srcFile as one archive.
+// ok is false when srcFile is not the first volume of a multi-volume set.
+func OpenArchiveSet(ctx context.Context, src fs.Fs, srcFile string, options ...fs.OpenOption) (set ArchiveSet, ok bool, err error) {
+	scheme, multi := detectArchiveVolumes(srcFile)
+	if !multi {
+		return set, false, nil
+	}
+	volumes, total, err := collectArchiveVolumes(ctx, src, srcFile)
+	if err != nil {
+		return set, true, fmt.Errorf("failed to collect the volume set for %q: %w", srcFile, err)
+	}
+	if len(volumes) < 2 {
+		return set, false, nil
+	}
+	set.Name = scheme.setName()
+	set.Size = total
+	set.Transfer = accounting.Stats(ctx).NewTransferRemoteSize(set.Name, total, src, nil)
+	set.VolumeFS = remoteFS{ctx: ctx, f: src, acc: set.Transfer, options: options}
+	r := &archiveSetReader{windowedReader: newWindowedReaderFromFetch(ctx, total, 0, concatFetch(ctx, volumes, nil, options...))}
+	r.name = set.Name
+	acc := set.Transfer.Account(ctx, r)
+	set.Reader, err = acc.WithReadAtSeeker()
+	if err != nil {
+		set.Transfer.Done(ctx, err)
+		return ArchiveSet{}, true, err
+	}
+	return set, true, nil
 }

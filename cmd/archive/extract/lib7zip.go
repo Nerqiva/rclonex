@@ -183,9 +183,13 @@ func extractWithLib7zip(args lib7zipArgs) error {
 	var archive *sz.Archive
 	scheme, multi := detectArchiveVolumes(args.srcFile)
 	if multi {
-		volumes, _, err := collectArchiveVolumes(args.ctx, args.src, args.srcFile)
-		if err != nil {
-			return fmt.Errorf("failed to collect the 7z volume set for %q: %w", args.srcFile, err)
+		volumes := args.volumes
+		if len(volumes) == 0 {
+			var collectErr error
+			volumes, _, collectErr = collectArchiveVolumes(args.ctx, args.src, args.srcFile)
+			if collectErr != nil {
+				return fmt.Errorf("failed to collect the 7z volume set for %q: %w", args.srcFile, collectErr)
+			}
 		}
 		volumesCB := &lib7zipVolumes{args: args, volumes: volumes}
 		callback, err := sz.NewMultiVolumeCallback(volumesCB)

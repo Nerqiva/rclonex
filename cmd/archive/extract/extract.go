@@ -100,8 +100,10 @@ is not stored in the config file.
 
 Multi-volume RAR and 7z archives (and encrypted multi-volume sets with
 a password) are supported: the volumes are streamed from the remote in order,
-nothing is staged locally. Spanned/multi-disk ZIPs and multi-part TAR archives
-are not supported.
+nothing is staged locally. A volume set is shown as one archive with one
+progress line sized to all its volumes; |rclonex archive list| lists it as
+one archive. Spanned/multi-disk ZIPs and multi-part TAR archives are not
+supported.
 
 --archive-window-size sets the ranged read cache used for remote objects
 (16 MiB by default). Smaller values lower peak memory for TAR, store ZIP,
@@ -187,8 +189,26 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 	}
 
 	fs.Debugf(dst, "Destination for extracted files: %q", dstDir)
-	fs.Logf(srcObj, "Extracting to %s", fs.LogDirName(dst, dstDir))
-	tr := accounting.Stats(ctx).NewTransfer(srcObj, nil)
+	scheme, isVolumeSet := detectArchiveVolumes(srcFile)
+	var volumes []sevenZipVolume
+	var setName string
+	var setSize int64
+	if isVolumeSet {
+		volumes, setSize, err = collectArchiveVolumes(ctx, src, srcFile)
+		if err != nil {
+			return fmt.Errorf("failed to collect the volume set for %q: %w", srcFile, err)
+		}
+		setName = scheme.setName()
+	}
+	var logObj any = srcObj
+	var tr *accounting.Transfer
+	if isVolumeSet && len(volumes) > 1 {
+		logObj = setName
+		tr = accounting.Stats(ctx).NewTransferRemoteSize(setName, setSize, src, dst)
+	} else {
+		tr = accounting.Stats(ctx).NewTransfer(srcObj, nil)
+	}
+	fs.Logf(logObj, "Extracting to %s", fs.LogDirName(dst, dstDir))
 	defer tr.Done(ctx, err)
 	var options []fs.OpenOption
 	for _, option := range fs.GetConfig(ctx).DownloadHeaders {
@@ -209,7 +229,7 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 			}
 			if opts.SkipExisting && size >= 0 {
 				if obj, err := dst.NewObject(ctx, remote); err == nil && obj.Size() == size {
-					fs.Infof(srcObj, "Skipping existing %s", remote)
+					fs.Infof(logObj, "Skipping existing %s", remote)
 					return nil
 				}
 			}
@@ -220,7 +240,7 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 				}
 				return operations.Mkdir(ctx, dst, remote)
 			}
-			fs.Infof(srcObj, "Extracting %s", remote)
+			fs.Infof(logObj, "Extracting %s", remote)
 			if ci.DryRun {
 				filesExtracted++
 				return nil
@@ -248,19 +268,20 @@ func ArchiveExtract(ctx context.Context, dst fs.Fs, dstDir string, src fs.Fs, sr
 			password:   opts.Password,
 			options:    options,
 			handle:     handleEntry,
+			volumes:    volumes,
 		})
 		return err
 	})
 	if err != nil {
 		if filesExtracted > 0 {
-			fs.Infof(srcObj, "Extraction stopped after %d files", filesExtracted)
+			fs.Infof(logObj, "Extraction stopped after %d files", filesExtracted)
 		}
 		return err
 	}
 	if ci.DryRun {
-		fs.Logf(srcObj, "Would extract %d files", filesExtracted)
+		fs.Logf(logObj, "Would extract %d files", filesExtracted)
 	} else {
-		fs.Logf(srcObj, "Extracted %d files", filesExtracted)
+		fs.Logf(logObj, "Extracted %d files", filesExtracted)
 	}
 	return err
 }

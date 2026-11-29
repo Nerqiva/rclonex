@@ -22,9 +22,9 @@ and without ever staging the complete archive (or the extracted tree) on local d
 | Area | Upstream rclone | rclonex |
 |------|-----------------|---------|
 | `archive extract` ZIP/7z reads | `archives` decoders fed by one global seeker over `operations.Open` (`Seek+Read` per read — one HTTP range reopen *per ReadAt*) | sliding-window verified range-read cache (`--archive-window-size`, default 16 MiB, `0` disables); a remote that ignores `Range` fails with an explicit error — **never** a silent local download |
-| Progress | one transfer for the whole archive | same, plus per-file transfers created by `Rcat` |
+| Progress | one transfer for the whole archive | same, sized to the sum of all volumes in a multi-volume set, plus per-file transfers created by `Rcat` |
 | Integrity | decoder CRCs/checksums | same, plus per-entry extracted-byte-count cross-check (partial uploads removed on mismatch) |
-| Multi-volume archives | unsupported | RAR/RAR5 (`.partN.rar` and old `.r00` style) via rardecode `Name`+`FS` over the source remote; split 7z (`.001` …) via a concatenated half-ranged reader. Solid archives supported (they're ReaderAt-based) |
+| Multi-volume archives | unsupported | RAR/RAR5 (`.partN.rar` and old `.r00` style) and split 7z (`.001` …) extracted through the 7-Zip multi-volume callback over ranged remote reads, and listed as one archive by `archive list`. Solid archives supported (they're ReaderAt-based) |
 | ISO9660 images | unsupported | extracted with go-diskfs (Rock Ridge and Joliet long names supported); detected by the `CD001` identifier and read through the same windowed range-read cache; per-entry byte-count cross-check (the format has no checksums); Rock Ridge symlinks extracted as `.rclonelink` files with `--links` |
 | Encrypted archives | no way to pass a password | `--archive-password` (RAR and 7z) |
 

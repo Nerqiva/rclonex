@@ -15,6 +15,7 @@ import (
 
 	_ "github.com/rclone/rclone/backend/memory"
 	"github.com/rclone/rclone/fs"
+	"github.com/rclone/rclone/fs/accounting"
 	"github.com/rclone/rclone/fs/operations"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -97,6 +98,61 @@ func (r *eofChunkReader) Read(p []byte) (int, error) {
 }
 
 func (r *eofChunkReader) Close() error { return nil }
+
+func TestArchiveExtractVolumeSetTransfer(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		first   string
+		volumes []string
+		setName string
+	}{
+		{
+			name:    "7z",
+			first:   "mv-multivolume.7z.001",
+			volumes: []string{"mv-multivolume.7z.001", "mv-multivolume.7z.002", "mv-multivolume.7z.003"},
+			setName: "mv-multivolume.7z",
+		},
+		{
+			name:    "rar",
+			first:   "mv-multivolume.part1.rar",
+			volumes: []string{"mv-multivolume.part1.rar", "mv-multivolume.part2.rar", "mv-multivolume.part3.rar"},
+			setName: "mv-multivolume.rar",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			src := memoryFs(t, "src")
+			dst := memoryFs(t, "dst")
+			uploadFixtureVolumes(t, ctx, src, "", tc.volumes...)
+			var wantSize int64
+			for _, name := range tc.volumes {
+				obj, err := src.NewObject(ctx, name)
+				require.NoError(t, err)
+				wantSize += obj.Size()
+			}
+
+			group := "extract-set-" + tc.name
+			extractCtx := accounting.WithStatsGroup(ctx, group)
+			stats := accounting.NewStatsGroup(extractCtx, group)
+			logBuf := captureLog(t)
+			err := ArchiveExtract(extractCtx, dst, "", src, tc.first, DefaultExtractOptions())
+			if err != nil {
+				require.False(t, lib7zipAvailable(), "extraction should succeed with the 7-Zip engine: %v", err)
+			}
+			assert.Contains(t, logBuf.String(), "object="+tc.setName)
+
+			snaps := stats.Transferred()
+			var found *accounting.TransferSnapshot
+			for i := range snaps {
+				if snaps[i].Name == tc.setName {
+					found = &snaps[i]
+				}
+			}
+			require.NotNil(t, found, "expected a transfer for the whole volume set")
+			assert.Equal(t, wantSize, found.Size)
+		})
+	}
+}
 
 func TestExtractRarMultiVolumeChunkedEOF(t *testing.T) {
 	requireLib7zip(t)

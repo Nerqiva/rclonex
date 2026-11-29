@@ -39,6 +39,7 @@ type lib7zipArgs struct {
 	options    []fs.OpenOption
 	nested     bool
 	handle     entryHandler
+	volumes    []sevenZipVolume
 }
 
 // lib7zipSupportsPassword reports whether password extraction is allowed for
