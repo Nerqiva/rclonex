@@ -627,7 +627,15 @@ func (ec *ExtractCallback) Errors() []error {
 }
 
 func (ec *ExtractCallback) Free() {
+	if ec.cb == nil {
+		return
+	}
 	C.libc7zip_extract_callback_free(ec.cb)
+	ec.cb = nil
+	if ec.id > 0 {
+		freeExtractCallbackId(ec.id)
+		ec.id = 0
+	}
 }
 
 func (a *Archive) ExtractSeveral(indices []int64, ec *ExtractCallback) error {

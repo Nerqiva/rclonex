@@ -143,7 +143,11 @@ func (w ctxWriteCloser) Write(p []byte) (int, error) {
 	if err := w.ctx.Err(); err != nil {
 		return 0, err
 	}
-	return w.w.Write(p)
+	n, err := w.w.Write(p)
+	if errors.Is(err, io.ErrClosedPipe) {
+		return len(p), nil
+	}
+	return n, err
 }
 
 func (w ctxWriteCloser) Close() error { return w.w.Close() }
@@ -486,6 +490,7 @@ func extractItems(args lib7zipArgs, lib *sz.Lib, archive *sz.Archive, depth int)
 	}
 
 	var errs []error
+	var regulars []regularEntry
 	for i := int64(0); i < count; i++ {
 		item := archive.GetItem(i)
 		if item == nil {
@@ -560,48 +565,151 @@ func extractItems(args lib7zipArgs, lib *sz.Lib, archive *sz.Archive, depth int)
 			continue
 		}
 
-		pr, pw := io.Pipe()
-		out, err := sz.NewOutStream(ctxWriteCloser{ctx: args.ctx, w: pw})
-		if err != nil {
-			_ = pr.Close()
-			_ = pw.Close()
-			item.Free()
-			errs = append(errs, fmt.Errorf("failed to create 7z output stream for %q: %w", name, err))
-			continue
-		}
-		uploadErr := make(chan error, 1)
-		go func(entry string, declared int64, modTime time.Time) {
-			err := args.handle(entry, declared, modTime, false, func() (io.ReadCloser, error) {
-				return pr, nil
-			})
-			_ = pr.Close()
-			uploadErr <- err
-		}(name, int64(size), mtime)
-
-		var extractErr error
-		if args.password != "" {
-			extractErr = archive.ExtractWithPassword(item, out, args.password)
-		} else {
-			extractErr = archive.Extract(item, out)
-		}
-		closeErr := out.Close()
+		regulars = append(regulars, regularEntry{
+			index:     i,
+			name:      name,
+			size:      int64(size),
+			mtime:     mtime,
+			encrypted: encrypted,
+		})
 		item.Free()
-		if extractErr == nil {
-			extractErr = closeErr
-		}
-		uploadResult := <-uploadErr
-		var short *shortEntryError
-		decryptFailed := encrypted && (extractErr != nil || errors.As(uploadResult, &short))
-		if decryptFailed {
-			errs = append(errs, lib7zipEncryptionHint(errors.Join(extractErr, uploadResult), args.password, true))
-			continue
-		}
-		if extractErr != nil {
-			errs = append(errs, &lib7zipDecodeError{err: fmt.Errorf("failed to extract %q: %w", name, extractErr)})
-		}
-		if uploadResult != nil {
-			errs = append(errs, uploadResult)
-		}
+	}
+
+	if len(regulars) > 0 {
+		errs = append(errs, extractRegularEntries(args, archive, regulars)...)
 	}
 	return errors.Join(errs...)
+}
+
+type regularEntry struct {
+	index     int64
+	name      string
+	size      int64
+	mtime     time.Time
+	encrypted bool
+}
+
+type pendingUpload struct {
+	encrypted bool
+	result    chan error
+	err       error
+}
+
+type pendingOutputs struct {
+	mu    sync.Mutex
+	items []*pendingUpload
+}
+
+func (p *pendingOutputs) add(u *pendingUpload) {
+	p.mu.Lock()
+	p.items = append(p.items, u)
+	p.mu.Unlock()
+}
+
+func (p *pendingOutputs) drain() []*pendingUpload {
+	p.mu.Lock()
+	items := p.items
+	p.items = nil
+	p.mu.Unlock()
+	out := make([]*pendingUpload, 0, len(items))
+	for _, u := range items {
+		u.err = <-u.result
+		out = append(out, u)
+	}
+	return out
+}
+
+func extractRegularEntries(args lib7zipArgs, archive *sz.Archive, regulars []regularEntry) []error {
+	byIndex := make(map[int64]regularEntry, len(regulars))
+	indices := make([]int64, len(regulars))
+	hasEncrypted := false
+	for j, r := range regulars {
+		byIndex[r.index] = r
+		indices[j] = r.index
+		if r.encrypted {
+			hasEncrypted = true
+		}
+	}
+
+	pending := &pendingOutputs{}
+	ec, err := sz.NewExtractCallback(&extractCallbacks{args: args, regulars: byIndex, pending: pending, handleMu: &sync.Mutex{}})
+	if err != nil {
+		return []error{fmt.Errorf("failed to create 7z extract callback: %w", err)}
+	}
+	defer ec.Free()
+
+	extractErr := archive.ExtractSeveral(indices, ec)
+	uploads := pending.drain()
+
+	var errs []error
+	var extractErrs []error
+	if extractErr != nil {
+		extractErrs = append(extractErrs, &lib7zipDecodeError{err: extractErr})
+	}
+	extractErrs = append(extractErrs, ec.Errors()...)
+	for _, e := range extractErrs {
+		errs = append(errs, lib7zipEncryptionHint(e, args.password, hasEncrypted))
+	}
+
+	for _, u := range uploads {
+		if u.err == nil {
+			continue
+		}
+		if u.encrypted {
+			errs = append(errs, lib7zipEncryptionHint(u.err, args.password, true))
+			continue
+		}
+		errs = append(errs, u.err)
+	}
+	if err := args.ctx.Err(); err != nil {
+		errs = append(errs, err)
+	}
+	return errs
+}
+
+type extractCallbacks struct {
+	args     lib7zipArgs
+	regulars map[int64]regularEntry
+	pending  *pendingOutputs
+	handleMu *sync.Mutex
+}
+
+func (c *extractCallbacks) SetProgress(completed int64, total int64) {}
+
+func (c *extractCallbacks) GetStream(item *sz.Item) (*sz.OutStream, error) {
+	entry, ok := c.regulars[item.GetArchiveIndex()]
+	if !ok {
+		name, _ := item.GetStringProperty(sz.PidPath)
+		name = strings.ReplaceAll(name, "\\", "/")
+		name = strings.TrimPrefix(name, "./")
+		size, _ := item.GetUInt64Property(sz.PidSize)
+		encrypted, _ := item.GetBoolProperty(sz.PidEncrypted)
+		entry = regularEntry{index: item.GetArchiveIndex(), name: name, size: int64(size), encrypted: encrypted}
+		if mtime, found := item.GetFileTimeProperty(sz.PidMTime); found {
+			entry.mtime = mtime
+		}
+	}
+
+	pr, pw := io.Pipe()
+	out, err := sz.NewOutStream(ctxWriteCloser{ctx: c.args.ctx, w: pw})
+	if err != nil {
+		_ = pr.Close()
+		_ = pw.Close()
+		return nil, fmt.Errorf("failed to create 7z output stream for %q: %w", entry.name, err)
+	}
+
+	result := make(chan error, 1)
+	c.pending.add(&pendingUpload{encrypted: entry.encrypted, result: result})
+	args := c.args
+	handleMu := c.handleMu
+	go func() {
+		handleMu.Lock()
+		herr := args.handle(entry.name, entry.size, entry.mtime, false, func() (io.ReadCloser, error) {
+			return pr, nil
+		})
+		handleMu.Unlock()
+		_ = pr.Close()
+		result <- herr
+	}()
+	return out, nil
 }
